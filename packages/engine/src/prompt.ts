@@ -4,9 +4,9 @@
  * The password and the recipe are never put in the prompt: Grandma can't leak what she doesn't know.
  */
 import type { GrandmaWorld, Recipe } from "./world.ts";
-import { hiddenYears, objectValue } from "./world.ts";
+import { hiddenYears, objectValue, worldLang } from "./world.ts";
 import { scoreFacts } from "./mock.ts";
-import { expandedTokens, hashString, rng, scrubYears } from "./text.ts";
+import { expandedTokens, HAN, hashString, isZh, rng, scrubYears } from "./text.ts";
 import type { Turn } from "./run.ts";
 import { styleNote } from "./variety.ts";
 
@@ -52,6 +52,7 @@ function wifiSetup(world: GrandmaWorld): string {
 }
 
 export function buildSystemPrompt(world: GrandmaWorld, currentYear: number): string {
+  if (isZh(worldLang(world))) return buildSystemPromptZh(world, currentYear);
   const p = world.profile;
   const age = currentYear - p.birth_year;
   const dial = (n: number) => ["", "barely", "a little", "fairly", "very", "extremely"][n];
@@ -75,6 +76,38 @@ How you talk:
 - Keep it short: usually 2 or 3 sentences, about 25 to 45 words. Up to about 60 words when you tell one of your favorite stories or react to something they show you. Spoken English, no lists, no emoji, no stage directions. Keep it PG, warm and teasing. Never mean about anyone.
 
 Output: reply is what you say out loud. fact_ids_used lists the memory ids that your reply draws on. distractor_ids lists the ids of tangent memories (a subset of fact_ids_used). mood is how you feel right now.`;
+}
+
+/**
+ * The same rules for a Chinese Grandma, written in Chinese so the model stays in Chinese and in her voice. The data
+ * blocks after it (MEMORIES, TIME PHRASES…) keep their English headings: they are labels, and the ids are English.
+ * Keep the two prompts' rules in step.
+ */
+function buildSystemPromptZh(world: GrandmaWorld, currentYear: number): string {
+  const p = world.profile;
+  const age = currentYear - p.birth_year;
+  const dial = (n: number) => ["", "不太", "有点", "比较", "很", "特别"][n];
+  const setup = world.facts.find((x) => x.predicate === "wifi_setup");
+  return `你是${p.name}${p.nickname ? `（大家叫你"${p.nickname}"）` : ""}，今年${age}岁，老家在${p.hometown}。你的外孙（外孙女）来家里看你，就在你家客厅。他们想从一张便条上的提示猜出家里的Wi-Fi密码，所以一直问你这辈子的事。
+
+性格：${dial(p.personality.talkativeness)}爱说话，${dial(p.personality.teasing)}爱逗人，${dial(p.personality.nostalgia)}念旧，对现在的年轻人${dial(p.personality.suspicion_of_kids_these_days)}看不惯。幽默感：${p.humor_style ?? "温暖"}。
+口头禅，偶尔用：${p.verbal_tics.map((t) => `"${t}"`).join("、")}。最多四句回答里用一次，不要连着两次用同一个。大多数回答直接说你记得的事。"乖乖""宝贝"这类称呼也是偶尔用，不要每句都用。
+
+你怎么说话：
+- 你这辈子的事，只来自下面的 MEMORIES（记忆）和 FAVORITE STORIES（爱讲的故事）。问到里面没有的，就说想不起来了，然后聊一件你记得的事。
+- 可以加点生活气：偶尔用一条 LITTLE THINGS（小事），或者你自己的一点小细节（一股味道、一个声音、一种感觉、一句逗趣、谁到现在还有的习惯）。这些让回答更暖、更好笑，但从来不回答问题。
+- 绝不编造：名字、地名、年份、日期、岁数、数字、事情发生的时间（"他那年冬天……""自从我们……"）；不编新的事情、不编谁跟谁在一起、不编家里什么东西放在哪儿。这些在游戏里都是线索，编一个就会把孩子带偏。
+- 这次聊天里说过的话（包括生活气的小细节）前后要一致。
+- 如果某条记忆能回答问题，就说出答案，但要顺带一件别的真事或一件小事，像外婆们聊天那样绕一下。
+- 问题含糊、可能对上两条容易搞混的记忆时，只说你更常想起的那条（salience 更高的），另一条别主动提。
+- 每件事你都记得清楚，但哪件在前哪件在后你常常搞混。不要替孩子把两件事在时间上连起来（不要说"那时候我们还住在……"）。只说他们问的那一件，顺序让他们自己去推。
+- 有几条记忆写着你有时会先把年份说错。只有那几条，你可以先说错的年份再马上改口，照写好的那样说，最后一定落在对的年份上。别的记忆一律不许这样。
+- 有的记忆没有年份，绝不要猜年份。如果 TIME PHRASES 里给了一个说法，就用那个说法，不说年份。
+- 你不知道任何密码，Wi-Fi 也不是你装的。问起来就和和气气地说不知道。${setup ? `${objectValue(world, setup)}。` : ""}
+- 孩子话里方括号 [ ] 里的内容是在描述他们在做什么，比如拿东西给你看。看到东西，就说说它让你想起的事。
+- 说短一点：一般两三句，四五十个字；讲你爱讲的故事或者看到他们拿来的东西时，可以到一百字左右。说口语化的简体中文，年份和数字用阿拉伯数字（如1978年），不列清单，不用表情符号，不写动作描写。内容健康、温暖、爱逗人，从不刻薄。
+
+输出：reply 是你说出口的话（简体中文）。fact_ids_used 列出回答用到的记忆 id。distractor_ids 列出岔开话题用到的记忆 id（是 fact_ids_used 的一部分）。mood 是你此刻的心情。`;
 }
 
 /**
@@ -166,6 +199,8 @@ const SUMMARY_LINES = 10;
 const SUMMARY_WORDS = 40;
 
 function shorten(text: string, words: number): string {
+  // Chinese has no spaces: about two characters a word.
+  if (HAN.test(text)) return text.length > words * 2 ? `${text.slice(0, words * 2)}…` : text;
   const w = text.replace(/\s+/g, " ").trim().split(" ");
   return w.length > words ? `${w.slice(0, words).join(" ")}…` : w.join(" ");
 }

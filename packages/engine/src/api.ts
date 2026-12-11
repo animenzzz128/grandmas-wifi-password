@@ -9,7 +9,7 @@ import type { RunState } from "./run.ts";
 import { RULES } from "./rules.ts";
 import { noteText, stars } from "./run.ts";
 import { noteParts, noteTopics, topicReadable, worldTopics } from "./topics.ts";
-import { factById, slotParts } from "./world.ts";
+import { factById, slotParts, worldLang } from "./world.ts";
 
 export const MoodSchema = z.enum(["happy", "nostalgic", "teasing", "confused", "sleepy", "suspicious", "worried"]);
 
@@ -111,6 +111,8 @@ export const RunView = z.strictObject({
   questionCount: z.number().int(),
   status: z.enum(["playing", "solved", "failed", "bedtime"]),
   greeting: z.string(),
+  /** The language she speaks ("en", "zh-CN"): the player asks in it, by keyboard or voice. */
+  lang: z.string().optional(),
   relaxed: z.boolean(),
   /** Daily Grandma number, when this visit is the daily puzzle. */
   daily: z.number().int().optional(),
@@ -264,6 +266,7 @@ export function toRunView(state: RunState, world: GrandmaWorld, recipe: Recipe, 
     questionCount: state.questionCount,
     status: state.status,
     greeting,
+    lang: worldLang(world),
     relaxed: Boolean(state.relaxed),
     ...(state.daily ? { daily: state.daily } : {}),
     topics: topicViews(state, world, recipe),

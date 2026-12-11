@@ -4,10 +4,10 @@
  * ("how much does the LLM add over a keyword matcher?").
  */
 import type { Fact, GrandmaWorld, Recipe } from "./world.ts";
-import { chainFacts, containsAllSlots, entityById, factById, forgetful, hiddenYears, slotAnswers } from "./world.ts";
+import { chainFacts, containsAllSlots, entityById, factById, forgetful, hiddenYears, slotAnswers, worldLang } from "./world.ts";
 import type { TurnInput } from "./prompt.ts";
 import type { GrandmaOutput } from "./validator.ts";
-import { expandedTokens, factKeywords, hashString, pick, rng, scrubYears, tokens } from "./text.ts";
+import { expandedTokens, factKeywords, HAN, hashString, isZh, pick, rng, scrubYears, tokens } from "./text.ts";
 
 const MOOD_BY_TAG: Record<string, GrandmaOutput["mood"]> = {
   funny: "teasing",
@@ -21,9 +21,21 @@ const MOOD_BY_TAG: Record<string, GrandmaOutput["mood"]> = {
  * Words that say what kind of answer is wanted, not which memory: every dated fact is a "year". Scoring them
  * pulled the proposal (engaged_year) into every "What year did you…" question (review 44, F3).
  */
-const NOT_A_TOPIC = new Set(["year", "time", "in", "at", "for", "of", "big", "best"]);
+const NOT_A_TOPIC = new Set(["year", "time", "in", "at", "for", "of", "big", "best", "年", "那年", "哪年", "时间", "几年"]);
 /** Family words are how the player names people, but they aren't names (so "grandpa" isn't Walt's name bonus). */
-const KIN = new Set(["grandpa", "grandma", "granny", "nana", "mom", "dad", "uncle", "aunt"]);
+const KIN = new Set(["grandpa", "grandma", "granny", "nana", "mom", "dad", "uncle", "aunt", "外婆", "外公", "姥姥", "姥爷", "奶奶", "爷爷", "妈妈", "爸爸", "舅舅", "阿姨", "姨妈", "姑姑", "叔叔"]);
+
+/** What she says when nothing she remembers fits the question, per language: she didn't know, and a steer. */
+const LOST = {
+  en: {
+    lost: ["Hmm. I don't recall anything about that, sweetheart.", "Oh, my memory. I don't know about that one, dear.", "Now where was I. That one's gone, sweetheart."],
+    steer: ["Ask me about the people on your cards, I'm good at those.", "Try me on the family, or the old days. Names help.", "Use a name, dear. My memory hangs everything on names."],
+  },
+  zh: {
+    lost: ["哎，这个外婆想不起来了。", "人老了，记性不行喽，这个我真不知道。", "哎哟，这事儿我脑子里一点印象都没有。"],
+    steer: ["你问问卡片上那些人，那些我记得清。", "问问家里人、问问老早以前的事，说个名字我就想起来了。", "你提个名字嘛，外婆的记性都挂在名字上。"],
+  },
+};
 
 /**
  * Rank memories for a question. A memory scores one per shared keyword, one more for each word of its
@@ -33,7 +45,7 @@ const KIN = new Set(["grandpa", "grandma", "granny", "nana", "mom", "dad", "uncl
  */
 export function scoreFacts(world: GrandmaWorld, query: Set<string>, text = ""): { fact: Fact; score: number }[] {
   const typed = new Set(tokens(text));
-  const aboutHer = /\byou(rs?|rself)?\b/i.test(text);
+  const aboutHer = /\byou(rs?|rself)?\b|你|您/i.test(text);
   return world.facts
     // Pointer memories ("the falls everyone honeymoons at…") answer a note line's card only, never a typed question.
     .filter((fact) => !(fact.tags ?? []).includes("pointer"))
@@ -59,6 +71,7 @@ export function scoreFacts(world: GrandmaWorld, query: Set<string>, text = ""): 
 export function isSmallTalk(text: string): boolean {
   const t = text.trim().toLowerCase();
   if (t.split(/\s+/).length > 8) return false;
+  if (HAN.test(t)) return t.length <= 14 && (/^(外婆|奶奶|姥姥)?[，,！!～~ ]*(你好|您好|好呀|好啊|好[！!~～。]*$|早[！!~～。]*$|嗨|早上好|早安|中午好|下午好|晚上好|谢谢|我爱你|爱你|再见|拜拜|我来了|我来看你了)/.test(t) || /(你|您)(最近|今天)?(好吗|还好吗|怎么样|身体好|身体还好)|身体(还)?好吗|想我了吗/.test(t));
   return /^(hi|hello|hey|hiya|morning|good (morning|afternoon|evening)|nice to see you|thank(s| you)|i love you|love you|bye|goodbye)\b/.test(t) || /\bhow (are|r) (you|u)\b|\bhow('?s| is) it going\b|\bhow do you feel\b|\bhow have you been\b/.test(t);
 }
 
@@ -74,6 +87,7 @@ export function mockGrandmaReply(args: {
   saidText?: string;
 }): GrandmaOutput {
   const { world, input } = args;
+  const zh = isZh(worldLang(world));
   const rand = rng(hashString(args.seed));
   const hidden = hiddenYears(world, args.recipe);
   // What she remembers on this note: an answer only the room shows is not in it (docs/15). The checks below that
@@ -88,7 +102,7 @@ export function mockGrandmaReply(args: {
   const answerWords = slotAnswers(world, args.recipe)
     .flat()
     .map((a) => String(a).toLowerCase())
-    .filter((a) => a.length >= 3);
+    .filter((a) => a.length >= 3 || HAN.test(a));
   for (const f of world.facts) if (answerWords.some((a) => f.text.toLowerCase().includes(a))) slotIds.add(f.id);
 
   const small = world.profile.small_talk;
@@ -130,9 +144,10 @@ export function mockGrandmaReply(args: {
   if (!main) {
     // Nothing matched: she says so and points at what she does know, without a random memory (review 2, F4:
     // "What was the beagle called" got an unrelated story at full price). The server charges less for it.
-    const lost = pick(["Hmm. I don't recall anything about that, sweetheart.", "Oh, my memory. I don't know about that one, dear.", "Now where was I. That one's gone, sweetheart."], rand);
-    const steer = pick(["Ask me about the people on your cards, I'm good at those.", "Try me on the family, or the old days. Names help.", "Use a name, dear. My memory hangs everything on names."], rand);
-    return { reply: `${lost} ${steer}`, fact_ids_used: [], distractor_ids: [], mood: "confused" };
+    const bank = zh ? LOST.zh : LOST.en;
+    const lost = pick(bank.lost, rand);
+    const steer = pick(bank.steer, rand);
+    return { reply: `${lost}${zh ? "" : " "}${steer}`, fact_ids_used: [], distractor_ids: [], mood: "confused" };
   }
 
   // One tangent: prefer a fact sharing a tag, never the confusable partner (that would be too helpful),
@@ -143,7 +158,7 @@ export function mockGrandmaReply(args: {
   const say = (f: Fact) => {
     let t = scrub(f.text);
     if (f === main && f.misremembers !== undefined && f.year !== undefined && !hidden.has(f.year) && slip() < 0.5) {
-      t = t.replace(String(f.year), `${f.misremembers}… no, '${String(f.year).slice(2)}`);
+      t = zh ? t.replace(String(f.year), `${f.misremembers}年……不对，是${f.year}`) : t.replace(String(f.year), `${f.misremembers}… no, '${String(f.year).slice(2)}`);
     }
     return t;
   };
@@ -178,10 +193,10 @@ export function mockGrandmaReply(args: {
 
   // A tic that comments on what she just said ("Don't tell your grandfather I said that") can't open a reply.
   // Three replies in ten open with one (the model's 78% wore thin; docs/14, P6).
-  const openers = world.profile.verbal_tics.filter((x) => !/said that/i.test(x));
-  const opener = rand() < 0.3 && openers.length ? `${pick(openers, rand)}. ` : "";
+  const openers = world.profile.verbal_tics.filter((x) => !/said that|我说的|说过/i.test(x));
+  const opener = rand() < 0.3 && openers.length ? (zh ? `${pick(openers, rand).replace(/[，。！,.!]+$/, "")}，` : `${pick(openers, rand)}. `) : "";
   const aside = colour ? colour.text : tangent ? say(tangent) : "";
-  const reply = aside ? `${opener}${say(main)} ${aside}` : `${opener}${say(main)}`;
+  const reply = aside ? `${opener}${say(main)}${zh ? "" : " "}${aside}` : `${opener}${say(main)}`;
   const mood = MOOD_BY_TAG[(main.tags ?? []).find((t) => t in MOOD_BY_TAG) ?? ""] ?? "happy";
   return {
     reply,

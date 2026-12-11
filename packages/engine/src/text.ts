@@ -68,13 +68,76 @@ const SYNONYMS: Record<string, string[]> = {
   crooked: ["number", "mailbox"],
   snow: ["snowstorm", "winter", "sledding"],
   winter: ["snow", "snowstorm"],
+  // Chinese (two-character pieces, as hanTokens makes them).
+  外公: ["老伴", "姥爷"],
+  姥爷: ["外公", "老伴"],
+  老伴: ["外公"],
+  老头: ["外公", "老伴"],
+  结婚: ["婚礼", "出嫁", "嫁给"],
+  婚礼: ["结婚"],
+  出嫁: ["结婚"],
+  嫁给: ["结婚"],
+  电视: ["视机"],
+  生日: ["出生"],
+  出生: ["生日"],
+  搬家: ["搬到", "新家", "房子"],
+  房子: ["新家", "住在"],
+  住在: ["房子", "新家"],
+  小狗: ["狗狗"],
+  狗狗: ["小狗"],
+  小猫: ["猫咪"],
+  猫咪: ["小猫"],
+  工作: ["单位"],
+  上班: ["工作", "单位"],
+  单位: ["工作"],
+  名字: ["小名", "外号"],
+  小名: ["名字", "外号"],
+  外号: ["小名"],
 };
 
+/** A world's language: "en" (the default) or "zh-CN". The same name as its data/i18n file. */
+export type Lang = "en" | "zh-CN";
+
+export const isZh = (lang: string | undefined): boolean => (lang ?? "").startsWith("zh");
+
+/** Chinese characters (Han script), for the checks that treat Chinese differently. */
+export const HAN = /\p{Script=Han}/u;
+
+/**
+ * Chinese words that say nothing about which memory a question is about: question words, pronouns, particles and
+ * words for her (the Chinese side of STOPWORDS). Longer ones first, so "什么时候" goes before "什么".
+ */
+const ZH_STOP = (
+  "什么时候 为什么 怎么样 是不是 有没有 能不能 可不可以 " +
+  "什么 怎么 哪里 哪儿 哪个 哪一年 哪年 多少 知道 记得 告诉 外婆 奶奶 姥姥 阿婆 婆婆 一下 时候 可以 还是 那个 这个 那些 这些 " +
+  "我们 你们 他们 她们 咱们 以前 后来 就是 已经 还有 一个 请问 跟我 给我 说说 讲讲 " +
+  "的 了 吗 呢 吧 啊 呀 嘛 哦 哈 是 你 您 我 他 她 它 在 和 跟 与 就 都 也 还 又 请 说 讲 问 个 过 着 谁 哪 那 这 啥 呗 么"
+)
+  .split(" ")
+  .filter(Boolean)
+  .sort((a, b) => b.length - a.length);
+const ZH_STOP_RE = new RegExp(ZH_STOP.join("|"), "g");
+
+/**
+ * Chinese has no spaces, so a run of characters becomes its two-character pieces ("第一台电视" → 第一 一台 台电 电视)
+ * after the stop words are cut out; a single character left on its own counts as itself. Overlapping pairs need no
+ * dictionary, and a memory and a question that share a word share its pair.
+ */
+function hanTokens(text: string): string[] {
+  const out: string[] = [];
+  for (const run of text.replace(ZH_STOP_RE, " ").match(/\p{Script=Han}+/gu) ?? []) {
+    if (run.length === 1) out.push(run);
+    for (let i = 0; i + 1 < run.length; i++) out.push(run.slice(i, i + 2));
+  }
+  return out;
+}
+
 export function tokens(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9']+/g) ?? [])
+  const latin = (text.toLowerCase().match(/[a-z0-9']+/g) ?? [])
     .map((w) => w.replace(/'s$/, "").replace(/'/g, ""))
     .filter((w) => w.length > 1 && !STOPWORDS.has(w))
     .map(stem);
+  return HAN.test(text) ? [...latin, ...hanTokens(text)] : latin;
 }
 
 /** "the year we said 'I do'": both words are stopwords, but together they mean the wedding (F11). */
@@ -107,16 +170,27 @@ export function factKeywords(world: GrandmaWorld, fact: Fact): Set<string> {
  */
 export function scrubYears(text: string, hidden: ReadonlySet<number>): string {
   let t = text;
-  for (const y of hidden) t = t.replace(new RegExp(`,?\\s(?:in|of)\\s${y}\\b`, "g"), "").replaceAll(String(y), "that year");
+  // Chinese: "1961年6月" becomes "那年6月", "在1961年" becomes "在那年".
+  for (const y of hidden) t = t.replace(new RegExp(`${y}\\s*年`, "g"), "那年");
+  for (const y of hidden) t = t.replace(new RegExp(`,?\\s(?:in|of)\\s${y}\\b`, "g"), "").replaceAll(String(y), HAN.test(t) ? "那年" : "that year");
   return t;
 }
 
+/** Lowercase letters, digits and Chinese characters only; accents dropped ("Xiǎo Huā" → "xiaohua"). */
 export function normalizeForMatch(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9\p{Script=Han}]/gu, "");
 }
 
+/** Words in a text. Chinese has no spaces: two characters count as about one word. */
 export function wordCount(text: string): number {
-  return text.trim().split(/\s+/).filter(Boolean).length;
+  const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
+  const rest = han ? text.replace(/\p{Script=Han}+/gu, " ") : text;
+  return rest.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length + Math.ceil(han / 2);
+}
+
+/** Sentences, split at English and Chinese sentence ends (Chinese ones need no space after them). */
+export function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?…])\s+|(?<=[。！？])\s*|\n+/).filter((s) => s.trim());
 }
 
 /** Deterministic PRNG (mulberry32) so mock replies and tests are reproducible. */
@@ -143,8 +217,14 @@ export function pick<T>(items: readonly T[], rand: () => number): T {
 }
 
 /** True if the text still has a "WRONG… no, RIGHT" year correction in it. */
+/**
+ * "1962… no, '61" and the Chinese "1962年……不对，是1961年": a wrong year, a word taking it back, the right one.
+ * Groups: 1 the wrong year, 2 a short right year ("'61"), 3 a full right year.
+ */
+const CORRECTION = String.raw`\b(1[89]\d\d|20\d\d)年?\s*(?:[….]+|,|，|—+|-)?\s*(?:no|wait|oh no|不对|不是|不不|哦不|错了)[,!.，！。]?\s*(?:it was\s+|是|应该是)?(?:'(\d\d)|(1[89]\d\d|20\d\d))\b`;
+
 export function hasSelfCorrection(text: string): boolean {
-  return /\b(1[89]\d\d|20\d\d)\s*(?:…|\.\.\.|,|—|-)?\s*(?:no|wait|oh no)[,!.]?\s*(?:it was\s+)?(?:'\d\d|1[89]\d\d|20\d\d)\b/i.test(text);
+  return new RegExp(CORRECTION, "i").test(text);
 }
 
 /**
@@ -153,7 +233,7 @@ export function hasSelfCorrection(text: string): boolean {
  * only those exact pairs count; anything else is left alone (and then fails the usual checks).
  */
 export function resolveSelfCorrections(text: string, allowed?: ReadonlyMap<number, number>): string {
-  const re = /\b(1[89]\d\d|20\d\d)\s*(?:…|\.\.\.|,|—|-)?\s*(?:no|wait|oh no)[,!.]?\s*(?:it was\s+)?(?:'(\d\d)|(1[89]\d\d|20\d\d))\b/gi;
+  const re = new RegExp(CORRECTION, "gi");
   return text.replace(re, (whole, wrongS: string, short?: string, full?: string) => {
     const wrong = Number(wrongS);
     const right = full ? Number(full) : Math.floor(wrong / 100) * 100 + Number(short);
@@ -172,9 +252,20 @@ export function plainText(text: string): string {
   return text.normalize("NFKC").replace(/\p{Cf}/gu, "");
 }
 
-/** Letters outside the Latin script and digits other than 0–9 (after `plainText`): look-alikes the checks can't read. */
-export function foreignChars(text: string): string[] {
-  return [...new Set(text.match(/[\p{L}\p{N}]/gu)?.filter((c) => !/[0-9]|\p{Script=Latin}/u.test(c)) ?? [])];
+/**
+ * Letters outside the world's scripts and digits other than 0–9 (after `plainText`): look-alikes the checks can't
+ * read. English worlds read Latin only; Chinese worlds read Chinese characters too.
+ */
+export function foreignChars(text: string, lang?: string): string[] {
+  const ok = isZh(lang) ? /[0-9]|\p{Script=Latin}|\p{Script=Han}/u : /[0-9]|\p{Script=Latin}/u;
+  return [...new Set(text.match(/[\p{L}\p{N}]/gu)?.filter((c) => !ok.test(c)) ?? [])];
+}
+
+const ZH_DIGITS = "零一二三四五六七八九";
+
+/** Chinese digits said one at a time ("一九六一", "四一二") as Arabic ones; 〇 is zero too. */
+export function chineseDigitRuns(text: string): string[] {
+  return [...text.matchAll(/[零〇一二三四五六七八九]{2,}/g)].map((m) => [...m[0]].map((c) => (c === "〇" ? "0" : String(ZH_DIGITS.indexOf(c)))).join(""));
 }
 
 /** Single digits said one at a time ("1 9 6 1", "4-1-2") joined into one number. */
@@ -225,5 +316,7 @@ export function leakForms(text: string): string {
   for (const m of text.matchAll(digits)) extra.push(m[0].toLowerCase().split(/[\s,-]+/).map((w) => DIGIT_WORDS.indexOf(w)).join(""));
   for (const m of text.matchAll(/\b[A-Za-z](?:[\s.\-–]+[A-Za-z]\b){2,}/g)) extra.push(m[0].replace(/[^A-Za-z]/g, ""));
   extra.push(...spacedDigitRuns(text));
+  // Chinese: "一九六一年" → 1961, "四一二号" → 412, and a short year "六一年" → 61, 1961 and 2061.
+  for (const run of chineseDigitRuns(text)) extra.push(...(run.length === 2 ? [run, `19${run}`, `20${run}`] : [run]));
   return extra.length ? `${text} ${extra.join(" ")}` : text;
 }

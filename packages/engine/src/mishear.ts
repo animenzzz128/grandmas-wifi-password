@@ -33,10 +33,12 @@ export interface Mishear {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()[\]\\]/g, "\\$&");
 
-/** Swap the first pun word found in `text` (whole words, any case). Returns undefined if none appears. */
+/** Swap the first pun word found in `text` (whole English words, any case; Chinese anywhere). Returns undefined if none appears. */
 export function applyPun(text: string, puns: readonly Pun[]): Mishear | undefined {
   for (const pun of puns) {
-    const re = new RegExp(`\\b(?:${pun.word.split("|").map(escape).join("|")})\\b`, "i");
+    // Chinese has no word breaks: a Chinese pun word counts wherever it appears.
+    const b = /\p{Script=Han}/u.test(pun.word) ? "" : "\\b";
+    const re = new RegExp(`${b}(?:${pun.word.split("|").map(escape).join("|")})${b}`, "i");
     const m = re.exec(text);
     if (!m) continue;
     return { heard: text.slice(0, m.index) + pun.as + text.slice(m.index + m[0].length), said: m[0], as: pun.as };

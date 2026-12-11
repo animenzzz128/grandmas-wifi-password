@@ -59,6 +59,20 @@ export interface Settings {
   calmCamera: boolean;
   /** The game may lower the quality by itself when the frame rate stays low (off once the player picks one). */
   autoQuality: boolean;
+  /** The language of the game's own text (docs/16). Grandma speaks hers, whatever this is. */
+  lang: UiLang;
+}
+
+export const UI_LANGS = ["en", "zh-CN"] as const;
+export type UiLang = (typeof UI_LANGS)[number];
+
+/** `?lang=zh` (or zh-CN, zh-Hans, en) in the address: a link shared in a Chinese post opens in Chinese. */
+export function langFromUrl(search: string): UiLang | undefined {
+  const v = new URLSearchParams(search).get("lang")?.toLowerCase();
+  if (!v) return undefined;
+  if (v.startsWith("zh")) return "zh-CN";
+  if (v.startsWith("en")) return "en";
+  return undefined;
 }
 
 export type Quality = "low" | "medium" | "high";
@@ -99,7 +113,7 @@ export function defaultQuality(): Quality {
 const QUALITY_RULES = 2;
 
 const KEY = "gwp-settings";
-const DEFAULTS: Settings & { qualityRules?: number } = { qualityRules: QUALITY_RULES, sensitivity: 1, fov: 70, invertY: false, relaxed: false, retro: false, voice: typeof window !== "undefined" && "speechSynthesis" in window ? "spoken" : "blips", textScale: 1, readableFont: false, roomSound: true, typeOut: true, musicVolume: 0.35, sfxVolume: 1, voiceVolume: 1, keys: DEFAULT_KEYS, cameraAssist: true, highContrast: false, quality: defaultQuality(), calmCamera: false, autoQuality: true };
+const DEFAULTS: Settings & { qualityRules?: number } = { qualityRules: QUALITY_RULES, sensitivity: 1, fov: 70, invertY: false, relaxed: false, retro: false, voice: typeof window !== "undefined" && "speechSynthesis" in window ? "spoken" : "blips", textScale: 1, readableFont: false, roomSound: true, typeOut: true, musicVolume: 0.35, sfxVolume: 1, voiceVolume: 1, keys: DEFAULT_KEYS, cameraAssist: true, highContrast: false, quality: defaultQuality(), calmCamera: false, autoQuality: true, lang: "en" };
 
 function load(): Settings {
   try {
@@ -112,7 +126,9 @@ function load(): Settings {
     // Tab was the notebook key until iteration 56 (review 3, F1: it stole keyboard navigation). A save still on
     // that old default moves to the new one.
     if (saved.keys?.notebook === "Tab") saved.keys = { ...saved.keys, notebook: DEFAULT_KEYS.notebook };
-    return { ...DEFAULTS, ...saved, keys: { ...DEFAULT_KEYS, ...(saved.keys ?? {}) } };
+    const fromUrl = typeof location !== "undefined" ? langFromUrl(location.search) : undefined;
+    const lang = fromUrl ?? (UI_LANGS.includes(saved.lang as UiLang) ? saved.lang : DEFAULTS.lang);
+    return { ...DEFAULTS, ...saved, lang: lang!, keys: { ...DEFAULT_KEYS, ...(saved.keys ?? {}) } };
   } catch {
     return DEFAULTS;
   }

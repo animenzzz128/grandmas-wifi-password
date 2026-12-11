@@ -45,6 +45,13 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "language": {
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "description": "The language she speaks, named like its data/i18n file. Default en."
+        },
         "name": {
           "type": "string"
         },
@@ -139,6 +146,11 @@
           "relation_to_player": {
             "type": "string",
             "description": "e.g. 'your mom', 'your great-uncle'"
+          },
+          "pinyin": {
+            "type": "string",
+            "pattern": "^[a-z]+$",
+            "description": "A Chinese name as typed on a keyboard: lowercase, no tones or spaces (xiaohua). For the pinyin transform."
           }
         }
       }
@@ -418,9 +430,10 @@
                     "capitalize",
                     "lowercase",
                     "uppercase",
-                    "first_word"
+                    "first_word",
+                    "pinyin"
                   ],
-                  "description": "first_word: keep only the first word of the entity name, e.g. Cherry Street -> Cherry"
+                  "description": "first_word: keep only the first word of the entity name, e.g. Cherry Street -> Cherry. pinyin: the entity's pinyin, e.g. 小花 -> xiaohua"
                 },
                 "requires_anchor": {
                   "type": "string",
@@ -553,9 +566,10 @@
                   "capitalize",
                   "lowercase",
                   "uppercase",
-                  "first_word"
+                  "first_word",
+                  "pinyin"
                 ],
-                "description": "first_word: keep only the first word of the entity name, e.g. Cherry Street -> Cherry"
+                "description": "first_word: keep only the first word of the entity name, e.g. Cherry Street -> Cherry. pinyin: the entity's pinyin, e.g. 小花 -> xiaohua"
               },
               "requires_anchor": {
                 "type": "string",

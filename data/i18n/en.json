@@ -301,7 +301,9 @@
     "resume.button": "Continue your visit",
     "resume.detail": "“{note}” · {n} questions so far",
     "resume.detail.one": "“{note}” · 1 question so far",
-    "resume.welcomeBack": "Welcome back, sweetheart. Where were we?"
+    "resume.welcomeBack": "Welcome back, sweetheart. Where were we?",
+    "settings.language": "Language",
+    "lang.switch": "中文"
   },
   "grandma": {
     "greeting": [

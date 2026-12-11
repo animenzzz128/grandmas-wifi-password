@@ -370,7 +370,7 @@ export const useGame = create<GameState>((set, get) => {
       const card = run?.topics.find((c) => c.id === id);
       if (!run || !card) return false;
       // A smudged part reads "…" in the chat, not raw █ blocks.
-      const ok = await get().ask(topicQuestion(card.label.replace(/█+/g, "…"), mode, card.kind), undefined, { id, mode });
+      const ok = await get().ask(topicQuestion(card.label.replace(/█+/g, "…"), mode, card.kind, run.lang), undefined, { id, mode });
       if (ok) set({ pickedTopic: null });
       return ok;
     },

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SettingsCard } from "./ui/Settings.tsx";
 import { applyTextSettings, useSettings } from "./settings.ts";
 import { useGame } from "./store.ts";
-import { t } from "./strings.ts";
+import { switchLang, t, uiLang } from "./strings.ts";
 import { dailyStreak, formatCountdown, loadDailyRecords } from "./daily.ts";
 import { forgetLesson, hasVisited } from "./firsts.ts";
 import { loadNoteStars } from "./noteStars.ts";
@@ -192,6 +192,9 @@ function TitleScreen() {
             </button>
             <button className="secondary" onClick={() => setPanel("settings")}>
               {t("settings.title")}
+            </button>
+            <button className="secondary lang-switch" lang={uiLang === "en" ? "zh-CN" : "en"} onClick={() => switchLang(uiLang === "en" ? "zh-CN" : "en")}>
+              {t("lang.switch")}
             </button>
           </div>
           {health && import.meta.env.DEV && <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: health.model ?? "" })}</div>}

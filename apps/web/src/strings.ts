@@ -1,7 +1,9 @@
 /** Player-facing text comes from data/i18n (technical design §8.3 rule 4). Never hard-code UI copy in components. */
 import en from "../../../data/i18n/en.json";
+import zh from "../../../data/i18n/zh-CN.json";
 import { fill } from "@gwp/engine";
 import { keyLabel, useSettings } from "./settings.ts";
+import type { UiLang } from "./settings.ts";
 
 /** The player's current keys, for strings like "{use} · Talk to Grandma" (keys can be remapped in Settings). */
 function keyVars(): Record<string, string> {
@@ -16,7 +18,21 @@ function keyVars(): Record<string, string> {
   };
 }
 
-const ui: Record<string, string> = en.ui;
+const TABLES: Record<UiLang, Record<string, string>> = { en: en.ui, "zh-CN": zh.ui };
+
+/** The UI language, fixed for this page load: switching it reloads the page (switchLang), so no text is half-changed. */
+export const uiLang: UiLang = useSettings.getState().lang;
+const ui: Record<string, string> = { ...en.ui, ...TABLES[uiLang] };
+if (typeof document !== "undefined") document.documentElement.lang = uiLang;
+
+/** Change the UI language: save it, drop any ?lang= from the address (it would win again), reload. */
+export function switchLang(lang: UiLang) {
+  useSettings.getState().set({ lang });
+  const url = new URL(location.href);
+  url.searchParams.delete("lang");
+  history.replaceState(null, "", url);
+  location.reload();
+}
 
 /** Whether a UI string exists (for optional lines, such as Grandma's reaction to an object). */
 export function hasString(key: string): boolean {

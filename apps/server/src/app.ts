@@ -22,7 +22,8 @@ import {
   asksForHarm,
   mentionsSelfHarm,
   costUsd,
-  notEnglish,
+  notHerLanguage,
+  worldLang,
   checkGuessParts,
   stallNudge,
   varyOpener,
@@ -58,6 +59,7 @@ import {
 } from "@gwp/engine";
 import type { AskRequest as AskBody, AskResponse, GrandmaWorld, GuessResponse, ItemResponse, LookResponse, Recipe, RunState, TurnInput } from "@gwp/engine";
 import type { GameData } from "./data.ts";
+import { stringsFor } from "./data.ts";
 import type { GrandmaBrain } from "./grandma.ts";
 import type { RunStore } from "./store.ts";
 import { VoiceUnavailable } from "./voice.ts";
@@ -165,7 +167,8 @@ function rateLimiter(perMinute: number, message = "Too many questions. Grandma n
 
 export function createApp(deps: AppDeps) {
   const { data, brain, store } = deps;
-  const lines = data.strings.grandma;
+  /** Her canned lines, in the language she speaks (data/i18n/<lang>.json). */
+  const linesFor = (world?: GrandmaWorld) => stringsFor(data, world).grandma;
   const limitAsks = rateLimiter(deps.asksPerMinute);
   const limitDay = dailyCap(deps.asksPerDay ?? 300, "Grandma has talked enough for today. Come back tomorrow.");
   const limitRuns = rateLimiter(deps.runsPerMinute ?? 10, "Slow down, sweetheart. One visit at a time.");
@@ -245,7 +248,7 @@ export function createApp(deps: AppDeps) {
   }
 
   function requirePlaying(run: RunState) {
-    if (run.status !== "playing") throw new HttpError(409, lines.run_over[0] ?? "The visit is over.");
+    if (run.status !== "playing") throw new HttpError(409, linesFor(data.worlds.get(run.worldId)).run_over[0] ?? "The visit is over.");
   }
 
   app.onError((err, c) => {
@@ -285,7 +288,7 @@ export function createApp(deps: AppDeps) {
   });
 
   // Grandma's lines, spoken (iteration 53). Only lines she said in this visit, or her canned reactions.
-  const reactions = new Set(Object.entries(data.strings.ui).filter(([k]) => k.startsWith("bark.")).map(([, v]) => v));
+  const reactions = new Set([...data.stringsByLang.values()].flatMap((s) => Object.entries(s.ui).filter(([k]) => k.startsWith("bark.")).map(([, v]) => v)));
   const limitVoice = rateLimiter(deps.voicePerMinute ?? 40, "Grandma needs a sip of tea before she says more.");
   app.post("/api/runs/:id/voice", async (c) => {
     if (!deps.voice) throw new HttpError(404, "Grandma's voice isn't set up here.");
@@ -373,7 +376,7 @@ export function createApp(deps: AppDeps) {
     const sceneId = data.sceneForWorld.get(world.id);
     if (!sceneId) throw new HttpError(404, `No room for ${world.id}.`);
     // Everyone gets the same greeting on the same daily.
-    const greeting = pick(lines.greeting, rng(hashString(daily ? `daily:${daily}` : id)));
+    const greeting = pick(linesFor(world).greeting, rng(hashString(daily ? `daily:${daily}` : id)));
     const run = createRunState({ id, world, recipe, sceneId, greeting, relaxed: req.relaxed, daily });
     store.save(run);
     // The top of the play funnel (design plan E3): when each visit started, and which puzzle.
@@ -445,6 +448,7 @@ export function createApp(deps: AppDeps) {
   async function talk(c: Context, runId: string, input: TurnInput, voice?: { confidence: number }, card?: AskBody["topic"]): Promise<AskResponse> {
     limit(clientIp(c));
     const { run, world, recipe } = loadRun(runId);
+    const lines = linesFor(world);
     requirePlaying(run);
     if (run.questionCount >= RULES.maxQuestionsPerRun) throw new HttpError(409, lines.bedtime[0] ?? "Visit over.");
 
@@ -492,7 +496,7 @@ export function createApp(deps: AppDeps) {
       store.save(run);
       return { reply, mood: "worried", cost: 0, napped: false, run: view(run, world, recipe) };
     }
-    if (said && notEnglish(said)) {
+    if (said && notHerLanguage(said, worldLang(world))) {
       const reply = lineFor(run, lines.pardon, "pardon");
       run.history.push({ role: "player", text: playerText }, { role: "grandma", text: reply, mood: "confused" });
       store.save(run);
@@ -500,7 +504,7 @@ export function createApp(deps: AppDeps) {
     }
     // Voice mode: she may mishear one word (a capped rule, after the safety checks above).
     // She reacts to what she heard with a canned line: no model call and no facts, so the free turn gives nothing away.
-    const misheard = input.kind === "ask" ? maybeMishear(run, input.text, voice?.confidence, data.strings.mishears) : undefined;
+    const misheard = input.kind === "ask" ? maybeMishear(run, input.text, voice?.confidence, stringsFor(data, world).mishears) : undefined;
     if (misheard) {
       const as = misheard.as;
       reply = fill(lineFor(run, lines.misheard, "mishear"), { as, As: as.charAt(0).toUpperCase() + as.slice(1) });
@@ -629,6 +633,7 @@ export function createApp(deps: AppDeps) {
     limitActions(clientIp(c));
     const req = await body(c, ItemRequest);
     const { run, world, recipe } = loadRun(c.req.param("id"));
+    const lines = linesFor(world);
     return oneAtATime(run.id, () => {
       requirePlaying(run);
       let line: string;
@@ -675,6 +680,7 @@ export function createApp(deps: AppDeps) {
   });
 
   function guessTurn(c: Context, req: z.infer<typeof GuessRequest>, run: RunState, world: GrandmaWorld, recipe: Recipe) {
+    const lines = linesFor(world);
     requirePlaying(run);
     const partial = req.parts ? checkGuessParts(run, world, recipe, req.parts) : undefined;
     const correct = partial ? partial.correct : checkGuess(run, recipe, req.password!);

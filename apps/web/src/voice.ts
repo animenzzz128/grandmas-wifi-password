@@ -15,11 +15,16 @@ const synth: SpeechSynthesis | undefined = typeof window !== "undefined" ? windo
 
 export const canSpeak = (): boolean => Boolean(synth);
 
-/** Prefer a warm English voice; fall back to whatever English voice exists. */
+/** The language Grandma speaks on this visit ("en" until a visit says otherwise). */
+const herLang = (): string => useGame.getState().run?.lang ?? "en";
+const isZhLang = (lang: string) => lang.toLowerCase().startsWith("zh");
+
+/** Prefer a warm voice in her language (English or Mandarin); fall back to any voice in it. */
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const voices = synth?.getVoices() ?? [];
-  const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
-  const prefer = [/female/i, /zira/i, /susan/i, /samantha/i, /karen/i, /moira/i, /hazel/i, /libby/i, /aria/i, /jenny/i];
+  const zh = isZhLang(herLang());
+  const english = voices.filter((v) => (zh ? /^(zh|cmn)/i.test(v.lang) && !/hk|tw|yue/i.test(v.lang) : v.lang.toLowerCase().startsWith("en")));
+  const prefer = zh ? [/xiaoxiao/i, /huihui/i, /yaoyao/i, /tingting/i, /female/i] : [/female/i, /zira/i, /susan/i, /samantha/i, /karen/i, /moira/i, /hazel/i, /libby/i, /aria/i, /jenny/i];
   for (const re of prefer) {
     const v = english.find((x) => re.test(x.name));
     if (v) return v;
@@ -47,7 +52,8 @@ export function speak(lines: string[], mood = "happy") {
   stopSpeaking();
   const mine = ++turn;
   const { health, run } = useGame.getState();
-  if (health?.voice === "elevenlabs" && run) {
+  // The ElevenLabs voice is Rosie's English one: a Chinese Grandma uses the browser's Mandarin voice for now.
+  if (health?.voice === "elevenlabs" && run && !isZhLang(herLang())) {
     useGame.setState({ grandmaSpeaking: true }); // she's drawing breath while the audio arrives
     void api.voice(run.runId, lines, mood).then(async (mp3) => {
       if (mine !== turn) return;
@@ -70,6 +76,7 @@ function speakWithBrowser(text: string, mood: string) {
   if (!synth) return useGame.setState({ grandmaSpeaking: false });
   // speak() has already stopped anything she was saying (stopSpeaking), so she never talks over herself.
   const u = new SpeechSynthesisUtterance(text);
+  u.lang = isZhLang(herLang()) ? "zh-CN" : "en-US";
   const voice = pickVoice();
   if (voice) u.voice = voice;
   const p = PROSODY[mood] ?? PROSODY.happy!;
@@ -122,7 +129,7 @@ export function listen(handlers: { onInterim(text: string): void; onFinal(text: 
   if (!Ctor) return handlers.onError("unsupported");
   stopSpeaking(); // don't record Grandma's own voice
   const r = new Ctor();
-  r.lang = "en-US";
+  r.lang = isZhLang(herLang()) ? "zh-CN" : "en-US";
   r.interimResults = true;
   r.continuous = false;
   let finalText = "";

@@ -3,13 +3,17 @@
  * Keep this file and the JSON Schema in sync (test/world.test.ts checks rosie.json against both).
  */
 import { z } from "zod";
+import { chineseDigitRuns, HAN, isZh, type Lang } from "./text.ts";
 
 export const Difficulty = z.enum(["easy", "medium", "hard", "expert"]);
 export type Difficulty = z.infer<typeof Difficulty>;
 
-export const Transform = z.enum(["none", "capitalize", "lowercase", "uppercase", "first_word"]);
+/** "pinyin": the entity's `pinyin` (a Chinese name typed on a router: 小花 → xiaohua). */
+export const Transform = z.enum(["none", "capitalize", "lowercase", "uppercase", "first_word", "pinyin"]);
 
 const Profile = z.strictObject({
+  /** The language she speaks, named like its data/i18n file. Default "en". */
+  language: z.enum(["en", "zh-CN"]).optional(),
   name: z.string(),
   nickname: z.string().optional(),
   birth_year: z.number().int().min(1925).max(1960),
@@ -32,6 +36,8 @@ const Entity = z.strictObject({
   name: z.string(),
   aliases: z.array(z.string()).optional(),
   relation_to_player: z.string().optional(),
+  /** A Chinese name as typed on a keyboard, lowercase, no tones or spaces ("xiaohua"); for the "pinyin" transform. */
+  pinyin: z.string().regex(/^[a-z]+$/).optional(),
 });
 
 const Fact = z.strictObject({
@@ -228,6 +234,11 @@ export type Entity = z.infer<typeof Entity>;
 export type Recipe = z.infer<typeof Recipe>;
 export type Anchor = z.infer<typeof Anchor>;
 
+/** The language she speaks (Profile.language). */
+export function worldLang(world: Pick<GrandmaWorldData, "profile">): Lang {
+  return world.profile.language ?? "en";
+}
+
 export function factById(world: GrandmaWorld, id: string): Fact | undefined {
   return world.facts.find((f) => f.id === id);
 }
@@ -256,6 +267,7 @@ function applyTransform(value: string, transform: z.infer<typeof Transform> = "n
       return value.toUpperCase();
     case "first_word":
       return value.split(/\s+/)[0] ?? value;
+    case "pinyin": // resolved in slotParts, which knows the entity
     case "none":
       return value;
   }
@@ -275,6 +287,10 @@ export function slotParts(world: GrandmaWorld, recipe: Recipe): string[] {
     if (slot.field === "year") {
       if (fact.year === undefined) throw new Error(`recipe ${recipe.id}: fact ${fact.id} has no year`);
       raw = String(fact.year);
+    } else if (slot.transform === "pinyin") {
+      const e = typeof fact.object === "string" ? entityById(world, fact.object) : undefined;
+      if (!e?.pinyin) throw new Error(`recipe ${recipe.id}: fact ${fact.id} needs an entity with pinyin for the pinyin transform`);
+      raw = e.pinyin;
     } else {
       raw = objectValue(world, fact);
     }
@@ -291,6 +307,8 @@ export function slotAnswers(world: GrandmaWorld, recipe: Recipe): string[][] {
   const parts = slotParts(world, recipe);
   return recipe.slots.map((slot, i) => {
     const fact = factById(world, slot.fact_id)!;
+    // A pinyin part: the name in characters says the same thing (小花 for xiaohua), on the router and in a leak.
+    if (slot.field === "object" && slot.transform === "pinyin") return [parts[i]!, objectValue(world, fact)];
     if (slot.field !== "object" || slot.transform !== "first_word") return [parts[i]!];
     const whole = objectValue(world, fact);
     return whole === parts[i] ? [parts[i]!] : [parts[i]!, whole];
@@ -308,11 +326,13 @@ export function chainFacts(world: GrandmaWorld, recipe: Recipe): Set<string> {
   return ids;
 }
 
-/** Does `text` contain every slot value of the recipe as a whole word? (Then one memory hands over the answer.) */
+/**
+ * Does `text` say every slot value of the recipe, each as a whole word (or, for a Chinese name, anywhere)? Then one
+ * memory hands over the answer. A pinyin part counts when its name is said in characters too.
+ */
 export function containsAllSlots(world: GrandmaWorld, recipe: Recipe, text: string): boolean {
-  const parts = slotParts(world, recipe);
-  const lower = text.toLowerCase();
-  return parts.length > 1 && parts.every((p) => new RegExp(`\\b${p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lower));
+  const answers = slotAnswers(world, recipe);
+  return answers.length > 1 && answers.every((forms) => forms.some((f) => saysValue(text, f)));
 }
 
 /**
@@ -334,12 +354,13 @@ export function progressFacts(world: GrandmaWorld, recipe: Recipe): Set<string> 
 /** Answers Grandma doesn't remember on this note (Slot.hidden): only the room shows them. */
 export function hiddenAnswers(world: GrandmaWorld, recipe: Recipe): string[] {
   if (!recipe.slots.some((s) => s.hidden)) return [];
-  const parts = slotParts(world, recipe);
-  return recipe.slots.flatMap((s, i) => (s.hidden ? [parts[i]!] : []));
+  const answers = slotAnswers(world, recipe);
+  return recipe.slots.flatMap((s, i) => (s.hidden ? answers[i]! : []));
 }
 
-/** Whole-word, case-blind "does `text` say `value`". */
+/** Whole-word, case-blind "does `text` say `value`". Chinese has no word breaks: a Chinese value counts anywhere. */
 export function saysValue(text: string, value: string): boolean {
+  if (HAN.test(value)) return text.includes(value);
   const v = value.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^a-z0-9])${v}([^a-z0-9]|$)`, "i").test(text);
 }
@@ -386,6 +407,10 @@ export function hiddenYears(world: GrandmaWorld, recipe: Recipe): Set<number> {
 const COLOUR_FORBIDDEN =
   /\b(year|years|summer|winter|spring|autumn|fall|when (we|i|he|she|you)|since|before|after|ago|age|old enough|born|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|street|avenue|apartment|house number|mailbox|door number|bird|birds|sparrow|chirp\w*|falls|honeymoon|snowstorm|blizzard|moon|color tv|drawer|closet|attic|basement|cupboard|shelf|album|hide|hides|hid|hidden|hiding|tuck\w*|stash\w*|behind the|under the|password|wi-?fi|router)\b/i;
 
+/** The same for a Chinese Grandma: time words, the kinds of things notes ask about, hiding places, the Wi-Fi. */
+const COLOUR_FORBIDDEN_ZH =
+  /年|岁|夏天|冬天|春天|秋天|那时|那会|以前|以后|之前|之后|那年|街|路上|巷|号|门牌|信箱|鸟|蜜月|大雪|电视|抽屉|柜子|阁楼|地下室|架子|相册|藏|塞在|底下|后面|密码|wi-?fi|路由器/i;
+
 /** Problems with the world's little things: they must stay colour and never become clues or answers. */
 export function checkColour(world: GrandmaWorld): string[] {
   const problems: string[] = [];
@@ -409,10 +434,11 @@ export function checkColour(world: GrandmaWorld): string[] {
     seen.add(c.id);
     for (const id of c.about) if (!entityIds.has(id)) problems.push(`colour ${c.id}: unknown entity ${id}`);
     if (/\d/.test(c.text)) problems.push(`colour ${c.id}: has a digit (numbers and years are facts, not colour)`);
-    const bad = COLOUR_FORBIDDEN.exec(c.text);
+    if (chineseDigitRuns(c.text).length) problems.push(`colour ${c.id}: has a number in Chinese digits (numbers and years are facts, not colour)`);
+    const bad = (isZh(worldLang(world)) ? COLOUR_FORBIDDEN_ZH : COLOUR_FORBIDDEN).exec(c.text);
     if (bad) problems.push(`colour ${c.id}: "${bad[0]}" ties it to time, a puzzle or a place in the house`);
     const words: string[] = c.text.toLowerCase().match(/[a-z]+/g) ?? [];
-    for (const a of answers) if (/^[a-z]+$/.test(a) && words.includes(a)) problems.push(`colour ${c.id}: says "${a}", a part of a password`);
+    for (const a of answers) if ((/^[a-z]+$/.test(a) && words.includes(a)) || (HAN.test(a) && c.text.includes(a))) problems.push(`colour ${c.id}: says "${a}", a part of a password`);
     for (const sentence of c.text.split(/(?<=[.!?])\s+/)) {
       for (const w of (sentence.match(/[A-Za-z][a-zA-Z'-]*/g) ?? []).slice(1)) {
         const bare = w.replace(/'s$/, "").replace(/'+$/, "");
