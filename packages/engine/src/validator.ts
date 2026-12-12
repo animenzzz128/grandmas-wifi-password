@@ -32,7 +32,8 @@ export interface ValidationContext {
  */
 export function contradictions(world: GrandmaWorld, t: { reply: string; factIds: readonly string[] }): string[] {
   const cited = t.factIds.map((id) => factById(world, id)).filter((f): f is NonNullable<typeof f> => Boolean(f));
-  const citedYears = new Set(cited.map((f) => f.year).filter((y): y is number => typeof y === "number"));
+  // A year she insists on (Fact.insists) is the year she tells it with: not a contradiction, it's the puzzle.
+  const citedYears = new Set(cited.flatMap((f) => [f.year, f.insists]).filter((y): y is number => typeof y === "number"));
   const out: string[] = [];
   // Her allowed slips ("In 1965… no, '64") end on the right year: count the year she settles on, not the slip.
   const slips = new Map(world.facts.filter((f) => f.misremembers !== undefined && f.year !== undefined).map((f) => [f.misremembers!, f.year!] as [number, number]));
@@ -121,6 +122,7 @@ export function worldVocabulary(world: GrandmaWorld): { numbers: Set<number>; na
   ];
   for (const f of world.facts) {
     if (f.year !== undefined) numbers.add(f.year);
+    if (f.insists !== undefined) numbers.add(f.insists);
     if (typeof f.object === "number") numbers.add(f.object);
   }
   numbers.add(world.profile.birth_year);

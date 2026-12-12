@@ -23,6 +23,8 @@ import {
   mentionsSelfHarm,
   costUsd,
   notHerLanguage,
+  memoryKeys,
+  seenObjects,
   worldLang,
   checkGuessParts,
   stallNudge,
@@ -467,7 +469,7 @@ export function createApp(deps: AppDeps) {
       if (!topicReadable(topic)) cardLine = { reply: lineFor(run, lines.smudged_card, "smudged"), mood: "confused", free: true };
       else {
         // From what she remembers on this note: a card never tells an answer only the room shows (docs/15).
-        const picked = pickTopicFact(forgetful(world, recipe), topic, card.mode, run.heard ?? [], run.heardWhen ?? []);
+        const picked = pickTopicFact(forgetful(world, recipe, seenObjects(run)), topic, card.mode, run.heard ?? [], run.heardWhen ?? []);
         if (picked.kind === "no_year") {
           cardLine = { reply: lineFor(run, lines.no_year, "noyear"), mood: "confused" };
           Object.assign(cost, { base: RULES.noYearCost, followUp: 0, total: RULES.noYearCost });
@@ -606,7 +608,8 @@ export function createApp(deps: AppDeps) {
       ...meta,
     });
     const costParts = { base: cost.base, long: cost.long, rude: cost.rude, followUp: cost.followUp };
-    return { reply, mood: napped ? "sleepy" : mood, cost: cost.total, costParts: free ? undefined : costParts, napped, after, nudge, misheard, ...(newTopics.length ? { newTopics } : {}), run: view(run, world, recipe) };
+    const memories = memoryKeys(world, factIds);
+    return { reply, mood: napped ? "sleepy" : mood, cost: cost.total, costParts: free ? undefined : costParts, napped, after, nudge, misheard, ...(newTopics.length ? { newTopics } : {}), ...(memories.length ? { memories } : {}), run: view(run, world, recipe) };
   }
 
   app.post("/api/runs/:id/ask", async (c) => {

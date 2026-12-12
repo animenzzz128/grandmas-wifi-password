@@ -234,11 +234,50 @@ describe("solvability walkthroughs (data/grandmas/rosie.chains.md, mock Grandma)
       ],
       parts: ["Maple", "412"],
     },
+    // Iteration 69: a second room-only number. She half-remembers it; the trophy and the fridge scorecard show it.
+    "medium:sock_thief+high_game": {
+      steps: [
+        ["Who stole all the socks?", /Biscuit/],
+        ["What score are you proudest of?", /^(?=[\s\S]*two hundred and something)(?![\s\S]*212)/i],
+      ],
+      room: [
+        ["bowling_trophy", /a 2, a blank where years of polishing wore the middle digit away, and another 2/],
+        ["fridge", /Only its middle digit is left, a 1/],
+      ],
+      parts: ["biscuit", "212"],
+    },
+    // Iteration 70: she misremembers and the room corrects her (docs/14 phase 3). She's sure it was 1975; the
+    // clipping shows Linda at 10, and Linda was born in 1963.
+    "hard:sock_thief+walleye_year!": {
+      steps: [
+        ["Who stole all the socks?", /Biscuit/],
+        ["When did Grandpa catch the big walleye?", /^(?=[\s\S]*1975)(?![\s\S]*1973)/],
+        ["When was my mom born?", /1963/],
+      ],
+      room: [["fishing_rod", /his daughter Linda, 10/]],
+      parts: ["biscuit", "1973"],
+    },
+    // Iteration 71: ruling out (docs/14 phase 3). She can't say which pet hid from the snow; Biscuit loved it, the
+    // album shows the spaniel delighted in a drift, so it was the cat.
+    "hard:snow_pet+first_door!": {
+      steps: [
+        ["Which pet hid from the snow?", /^(?=[\s\S]*can't remember which one)(?![\s\S]*Pickles)/],
+        ["Did Biscuit like the snow?", /Biscuit loved the snow/],
+        ["Tell me about your cat", /Pickles/],
+        ["Where was your first home?", /Cherry Street/],
+        ["What number was the Cherry Street apartment?", /27/],
+      ],
+      room: [["photo_album", /cocker spaniel sitting on a snowy porch step in falling snow, plainly delighted/]],
+      parts: ["pickles", "27"],
+    },
     hard: {
       steps: [
         ["What does Grandpa call you?", /Sparrow/],
         ["Tell me about the big snowstorm.", /Michael broke his arm/],
         ["When did Michael break his arm sledding?", /eleven/],
+        // Iteration 73: she only has his birth year back once she's seen the announcement in the album.
+        ["What year was Uncle Michael born?", /^(?=[\s\S]*tip of my tongue)(?![\s\S]*1966)/],
+        ["look:photo_album", /birth announcement for baby Michael, 1966/],
         ["What year was Uncle Michael born?", /1966/],
       ],
       parts: ["sparrow", "1977"],
@@ -248,14 +287,23 @@ describe("solvability walkthroughs (data/grandmas/rosie.chains.md, mock Grandma)
   for (const [difficulty, w] of Object.entries(walkthroughs)) {
     it(`${difficulty}: the documented chain reaches the answer`, async () => {
       const app = newApp();
-      // The old note of this difficulty, rebuilt from the part bank (docs/15).
-      const run = RunView.parse(JSON.parse((await post(app, "/api/runs", { recipeId: `r_${difficulty}` })).text));
+      // The old note of this difficulty, rebuilt from the part bank (docs/15), or a generated note named in full.
+      const recipeId = difficulty.includes(":") ? difficulty : `r_${difficulty}`;
+      const run = RunView.parse(JSON.parse((await post(app, "/api/runs", { recipeId })).text));
       expect(run.slots).toBe(w.parts.length);
       if (w.room) {
         const scene = PublicScene.parse(await (await app.request(`/api/scenes/${run.sceneId}`)).json());
         for (const [id, must] of w.room) expect(scene.interactables.find((o) => o.id === id)?.inspect_text, id).toMatch(must);
       }
       for (const [q, must] of w.steps) {
+        // "look:<object>": the player looks closely at something (free, not a question).
+        if (q.startsWith("look:")) {
+          const objectId = q.slice("look:".length);
+          expect((await post(app, `/api/runs/${run.runId}/look`, { kind: "inspect", objectId })).status, q).toBe(200);
+          const scene = PublicScene.parse(await (await app.request(`/api/scenes/${run.sceneId}`)).json());
+          expect(scene.interactables.find((o) => o.id === objectId)?.inspect_text, q).toMatch(must);
+          continue;
+        }
         const res = AskResponse.parse(JSON.parse((await post(app, `/api/runs/${run.runId}/ask`, { text: q })).text));
         expect(res.reply, q).toMatch(must);
       }
@@ -265,9 +313,28 @@ describe("solvability walkthroughs (data/grandmas/rosie.chains.md, mock Grandma)
       expect(wrong.partsTotal).toBe(2);
       const right = GuessResponse.parse(JSON.parse((await post(app, `/api/runs/${run.runId}/guess`, { parts: w.parts })).text));
       expect(right.correct).toBe(true);
-      expect(right.run.result?.questions).toBe(w.steps.length);
+      expect(right.run.result?.questions).toBe(w.steps.filter(([q]) => !q.startsWith("look:")).length);
     });
   }
+
+  it("each reply says which memories it told, as opaque memoir keys (iteration 72)", async () => {
+    const app = newApp();
+    const run = RunView.parse(JSON.parse((await post(app, "/api/runs", { recipeId: "r_easy" })).text));
+    expect(run.memoryTotal).toBeGreaterThanOrEqual(30);
+    const res = AskResponse.parse(JSON.parse((await post(app, `/api/runs/${run.runId}/ask`, { text: "Who stole all the socks?" })).text));
+    expect(res.memories?.length).toBeGreaterThan(0);
+    for (const k of res.memories!) expect(k).toMatch(/^m[0-9a-z]+$/);
+    const pw = AskResponse.parse(JSON.parse((await post(app, `/api/runs/${run.runId}/ask`, { text: "What's the wifi password?" })).text));
+    expect(pw.memories).toBeUndefined();
+  });
+
+  it("her wrong year is wrong at the router: trusting her costs a guess (iteration 70)", async () => {
+    const app = newApp();
+    const run = RunView.parse(JSON.parse((await post(app, "/api/runs", { recipeId: "hard:sock_thief+walleye_year!" })).text));
+    const trusted = GuessResponse.parse(JSON.parse((await post(app, `/api/runs/${run.runId}/guess`, { parts: ["biscuit", "1975"] })).text));
+    expect(trusted.correct).toBe(false);
+    expect(trusted.partsCorrect).toBe(1);
+  });
 
   it("nudges toward the first hop when the player is stuck", async () => {
     const app = newApp();

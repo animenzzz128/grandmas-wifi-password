@@ -292,9 +292,9 @@
     "result.cardOutOfGuesses.one": "Out of guesses after 1 question",
     "result.cardBedtime": "Bedtime after {n} questions",
     "result.cardBedtime.one": "Bedtime after 1 question",
-    "examine.pages.photo_album.1": "Two dog photos on facing pages: a beagle with one floppy ear chewing a sock, and a cocker spaniel on a porch step. Nobody wrote the names underneath.",
+    "examine.pages.photo_album.1": "Two dog photos on facing pages: a beagle with one floppy ear chewing a sock, and a cocker spaniel sitting on a snowy porch step in falling snow, plainly delighted. Nobody wrote the names underneath.",
     "examine.pages.photo_album.2": "A little apartment window labeled 'Cherry St., our first home — moved out summer '64', and a front porch labeled 'Summer '69', with a mailbox reading 41 and the last digit hidden by a rosebush.",
-    "examine.pages.photo_album.3": "An empty photo corner where a picture used to be. Tucked in the back: a birth announcement for baby Michael, 1966.",
+    "examine.pages.photo_album.3": "A blurry orange streak across an armchair, captioned 'our cat, who would NOT sit still'. Tucked in the back: a birth announcement for baby Michael, 1966.",
     "result.starRule": "★★★ in {par} questions or fewer, ★★ in up to {double}, else ★; each nap costs a star. You asked {q}, naps: {naps}.",
     "things.title": "Things here",
     "things.none": "Nothing to look at closely from here.",
@@ -303,7 +303,9 @@
     "resume.detail.one": "“{note}” · 1 question so far",
     "resume.welcomeBack": "Welcome back, sweetheart. Where were we?",
     "settings.language": "Language",
-    "lang.switch": "中文"
+    "lang.switch": "中文",
+    "memoir.count": "{name}'s memories: {n} of {total} heard",
+    "memoir.hint": "Every memory she tells you is kept here, from one visit to the next. Chat with her about anything to fill the book."
   },
   "grandma": {
     "greeting": [

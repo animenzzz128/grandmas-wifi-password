@@ -247,3 +247,4 @@ html, body, #root { background: radial-gradient(ellipse at 60% 40%, #3a2618, #12
 .title-buttons .resume small { display: block; font-size: 13px; font-weight: 600; opacity: 0.85; margin-top: 2px; }
 .hud .things-here .things-toggle { background: rgba(30, 20, 12, 0.6); color: #fff8ea; text-decoration: none; box-shadow: none; }
 .big-text .top-right .sticky.pinned { display: none; } /* large text: the note is one tap away (Note), not over the tabs (review 3, F4) */
+.title-column .memoir-line { margin: -4px 0 0; font-size: 0.95em; opacity: 0.85; }

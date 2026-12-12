@@ -406,7 +406,7 @@
       ],
       "color": "#7b2d26",
       "collide": false,
-      "inspect_text": "Two dog photos on facing pages: a beagle with one floppy ear chewing a sock, and a cocker spaniel on a porch step. Nobody wrote the names underneath. A later page shows a little apartment window labeled 'Cherry St., our first home — moved out summer '64', and the next a front porch labeled 'Summer '69', with a mailbox reading 41 and the last digit hidden by a rosebush. Tucked in the back is a birth announcement for baby Michael, 1966.",
+      "inspect_text": "Two dog photos on facing pages: a beagle with one floppy ear chewing a sock, and a cocker spaniel sitting on a snowy porch step in falling snow, plainly delighted. Nobody wrote the names underneath. A later page shows a little apartment window labeled 'Cherry St., our first home — moved out summer '64', and the next a front porch labeled 'Summer '69', with a mailbox reading 41 and the last digit hidden by a rosebush. On the last page, a blurry orange streak captioned 'our cat, who would NOT sit still'. Tucked in the back is a birth announcement for baby Michael, 1966.",
       "fact_ids": [
         "f_dog1",
         "f_dog1_breed",
@@ -416,7 +416,8 @@
         "f_apt",
         "f_house",
         "f_linda_born",
-        "f_apt_number"
+        "f_apt_number",
+        "f_cat"
       ]
     },
     {
@@ -468,7 +469,7 @@
       ],
       "color": "#d4af37",
       "collide": false,
-      "inspect_text": "A little gold bowling pin trophy. The plaque says: TUESDAY LEAGUE, HIGH GAME, 212.",
+      "inspect_text": "A little gold bowling pin trophy. The plaque says TUESDAY LEAGUE, HIGH GAME, and a score: a 2, a blank where years of polishing wore the middle digit away, and another 2.",
       "fact_ids": [
         "f_bowling",
         "f_bowling_score",
@@ -546,11 +547,12 @@
       ],
       "color": "#3d5c3d",
       "collide": false,
-      "inspect_text": "Grandpa's fishing rod and a dented tackle box with a sticker: LAKE ERIE OR BUST.",
+      "inspect_text": "Grandpa's fishing rod and a dented tackle box with a sticker: LAKE ERIE OR BUST. Taped inside the lid, a yellowed newspaper clipping: LOCAL MAN LANDS 12-POUND WALLEYE. In the photo Grandpa holds up the fish next to a grinning girl. The caption: 'Walt Kowalczyk and his daughter Linda, 10, off Presque Isle.' The date has torn off.",
       "fact_ids": [
         "f_walt_hobby",
         "f_stan_cabin",
-        "f_stan"
+        "f_stan",
+        "f_walleye"
       ],
       "rotation_y": 0
     },
@@ -652,7 +654,7 @@
       ],
       "rotation_y": 1.5707963267948966,
       "color": "#e9ecea",
-      "inspect_text": "Inside: a green Jell-O ring, a glass bottle of milk, a jar of dill pickles, apples in the crisper, eggs and butter in the door, and a dish of pierogi under foil with a note in Grandma's handwriting: FOR SUNDAY. On the door, a grandkid's crayon drawing of Grandma with an enormous cup of tea."
+      "inspect_text": "Inside: a green Jell-O ring, a glass bottle of milk, a jar of homemade sauerkraut, apples in the crisper, eggs and butter in the door, and a dish of pierogi under foil with a note in Grandma's handwriting: FOR SUNDAY. On the door, held by a bowling-pin magnet: an old league scorecard with a coffee ring over the total. Only its middle digit is left, a 1. Next to it, a grandkid's crayon drawing of Grandma with an enormous cup of tea."
     },
     {
       "id": "cookie_jar",

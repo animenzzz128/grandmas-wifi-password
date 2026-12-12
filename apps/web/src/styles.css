@@ -223,3 +223,8 @@ details.controls summary { cursor: pointer; text-decoration: underline; }
   .panel-wrap .card.examine-card { grid-template-columns: 1fr; }
   .examine-stage { min-height: 40vh; }
 }
+/* Her memoir in the notebook (docs/14 P9). */
+.notebook-card .memoir summary { cursor: pointer; list-style: none; }
+.notebook-card .memoir summary h4 { display: inline; text-transform: none; }
+.notebook-card .memoir summary::before { content: "📖 "; }
+.notebook-card .memoir .entry { font-style: italic; opacity: 0.85; }

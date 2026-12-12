@@ -292,9 +292,9 @@
     "result.cardOutOfGuesses.one": "问了 1 个问题，机会用完了",
     "result.cardBedtime": "问了 {n} 个问题，外婆去睡了",
     "result.cardBedtime.one": "问了 1 个问题，外婆去睡了",
-    "examine.pages.photo_album.1": "对开的两页上有两张狗的照片：一只耷拉着一只耳朵、正在啃袜子的比格犬，和一只趴在门廊台阶上的可卡犬。下面没人写名字。",
+    "examine.pages.photo_album.1": "对开的两页上有两张狗的照片：一只耷拉着一只耳朵、正在啃袜子的比格犬，和一只坐在积雪的门廊台阶上、雪花纷飞里开心得不得了的可卡犬。下面没人写名字。",
     "examine.pages.photo_album.2": "一扇小公寓的窗户，旁边写着“Cherry St.，我们的第一个家——64年夏天搬走”；还有一个门廊，写着“69年夏天”，信箱上写着41，最后一位数被玫瑰丛挡住了。",
-    "examine.pages.photo_album.3": "一个空着的相角，原来插着一张照片。最后面夹着一张 Michael 出生的喜报，1966年。",
+    "examine.pages.photo_album.3": "扶手椅上一团模糊的橘色影子，旁边写着“我们家的猫，死活不肯坐好”。最后面夹着一张 Michael 出生的喜报，1966年。",
     "result.starRule": "★★★：{par} 个问题以内，★★：{double} 个以内，否则 ★；每打一次盹扣一颗星。你问了 {q} 个，打盹 {naps} 次。",
     "things.title": "这里的东西",
     "things.none": "从这儿看不到能凑近看的东西。",
@@ -303,7 +303,9 @@
     "resume.detail.one": "“{note}” · 已经问了 1 个问题",
     "resume.welcomeBack": "回来啦，乖乖。我们刚才说到哪儿了？",
     "settings.language": "语言",
-    "lang.switch": "English"
+    "lang.switch": "English",
+    "memoir.count": "{name}的回忆：{total} 段里听过 {n} 段",
+    "memoir.hint": "她讲给你的每段回忆都会记在这里，每次来都接着记。随便和她聊聊，把这本回忆录填满吧。"
   },
   "grandma": {
     "greeting": [

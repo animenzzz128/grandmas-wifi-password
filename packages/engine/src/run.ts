@@ -172,6 +172,18 @@ export function noteText(state: RunState, recipe: Recipe): { text: string; smudg
   return { text: smudged ? recipe.smudged_text! : recipe.note_text, smudged };
 }
 
+/**
+ * The scene objects the player has looked at closely or shown Grandma this visit (and the one being shown now): what
+ * memories with Fact.revealed_by need before she tells them properly.
+ */
+export function seenObjects(state: Pick<RunState, "events" | "history">, showing?: string): string[] {
+  const seen = new Set<string>();
+  for (const e of state.events ?? []) if (e.startsWith("inspect:")) seen.add(e.slice("inspect:".length));
+  for (const t of state.history) if (t.objectId) seen.add(t.objectId);
+  if (showing) seen.add(showing);
+  return [...seen];
+}
+
 /** Exact match, as a real router would do. Leading/trailing spaces are forgiven; so are pinyin tone marks. */
 const norm = normalizeForMatch;
 

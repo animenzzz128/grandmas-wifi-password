@@ -35,7 +35,7 @@ export function loadGameData(dataDir: string, lang = "en"): GameData {
     const scene = SceneManifest.parse(readJson(join(dataDir, "scenes", f)));
     const world = worlds.get(scene.world_id);
     if (!world) throw new Error(`scene ${scene.id}: unknown world ${scene.world_id}`);
-    const problems = checkScene(scene, new Set(world.facts.map((x) => x.id)));
+    const problems = checkScene(scene, new Set(world.facts.map((x) => x.id)), world.facts);
     if (problems.length) throw new Error(problems.join("\n"));
     scenes.set(scene.id, scene);
     if (!sceneForWorld.has(world.id)) sceneForWorld.set(world.id, scene.id);

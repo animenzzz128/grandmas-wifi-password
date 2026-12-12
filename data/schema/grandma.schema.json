@@ -211,6 +211,22 @@
             "type": "integer",
             "description": "a wrong year (within 3 of year) she sometimes says first and then corrects: \"1962… no, '61\" (GDD §3.2)"
           },
+          "revealed_by": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "description": "scene object ids: she only remembers this properly once the player has looked at one closely or shown it to her (docs/14 phase 2)"
+          },
+          "veiled": {
+            "type": "string",
+            "description": "what she remembers before seeing the object: no year, no answer, a nudge toward the object"
+          },
+          "insists": {
+            "type": "integer",
+            "description": "a wrong year she is sure of and never corrects; the text says the true year, she tells it with this one, and only the room shows she's wrong (docs/14 phase 3)"
+          },
           "disambiguator": {
             "type": "string",
             "description": "The qualifier that resolves the confusion, e.g. 'first', 'when your mom was born'"

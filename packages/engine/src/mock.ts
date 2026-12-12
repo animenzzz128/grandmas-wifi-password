@@ -85,6 +85,8 @@ export function mockGrandmaReply(args: {
   heardFactIds?: readonly string[];
   /** Her earlier lines this visit, so a little thing (world.colour) isn't said twice. */
   saidText?: string;
+  /** Objects the player has looked at or shown her (run.ts seenObjects): memories that need one come back. */
+  seen?: readonly string[];
 }): GrandmaOutput {
   const { world, input } = args;
   const zh = isZh(worldLang(world));
@@ -92,7 +94,7 @@ export function mockGrandmaReply(args: {
   const hidden = hiddenYears(world, args.recipe);
   // What she remembers on this note: an answer only the room shows is not in it (docs/15). The checks below that
   // need the whole answer (slot values, the chain) still use the whole world.
-  const mind = forgetful(world, args.recipe);
+  const mind = forgetful(world, args.recipe, args.seen ?? (input.kind === "show" ? [input.object.id] : []));
 
   // The password's own parts never come up as a random aside: a tangent that says "our house number is 412"
   // to a question about nothing hands over half of Medium (iteration 56). Asked for, they're fine.
@@ -184,7 +186,8 @@ export function mockGrandmaReply(args: {
   // Some asides are little things (world.colour) instead of another memory: charm that is never a clue (checkColour
   // keeps numbers, answers and time words out of them). One about someone in this memory first, never one she said.
   const said = (args.saidText ?? "").toLowerCase();
-  const colours = (world.colour ?? []).filter((c) => !said.includes(c.text.toLowerCase()));
+  // Nor one that names an answer in passing ("Pickles used to sit on the newspaper" on the note whose answer is Pickles).
+  const colours = (world.colour ?? []).filter((c) => !said.includes(c.text.toLowerCase()) && !answerWords.some((a) => c.text.toLowerCase().includes(a)));
   const people = new Set([main.subject, typeof main.object === "string" ? main.object : ""]);
   const nearColour = colours.filter((c) => c.about.some((id) => people.has(id)));
   const useColour = colours.length > 0 && (rand() < 0.4 || !pool.length);

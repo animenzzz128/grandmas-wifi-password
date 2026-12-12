@@ -4,6 +4,7 @@ import { SettingsCard } from "./ui/Settings.tsx";
 import { applyTextSettings, useSettings } from "./settings.ts";
 import { useGame } from "./store.ts";
 import { switchLang, t, uiLang } from "./strings.ts";
+import { fullestMemoir } from "./memoir.ts";
 import { dailyStreak, formatCountdown, loadDailyRecords } from "./daily.ts";
 import { forgetLesson, hasVisited } from "./firsts.ts";
 import { loadNoteStars } from "./noteStars.ts";
@@ -157,6 +158,7 @@ function TitleScreen() {
   const [step, setStep] = useState<"home" | "pick">("home");
   const [panel, setPanel] = useState<"settings" | "howto" | null>(null);
   const [firstVisit] = useState(() => !hasVisited());
+  const [memoir] = useState(() => fullestMemoir());
   return (
     <div className="title-screen over-room">
       {panel && (
@@ -170,6 +172,7 @@ function TitleScreen() {
           {/* A non-breaking hyphen: "Wi-Fi" never splits across lines. */}
           <h1>{t("title").replace("-", "‑")}</h1>
           <p className="premise">{t("premise")}</p>
+          {memoir && <p className="memoir-line">📖 {t("memoir.count", { name: memoir.name, n: memoir.heard, total: memoir.total })}</p>}
           <div className="title-buttons">
             {/* A visit left half-way (reload, a phone closing the tab) can be picked up again (iteration 56). */}
             {resumable && (

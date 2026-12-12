@@ -52,6 +52,20 @@ const Fact = z.strictObject({
   disambiguator: z.string().optional(),
   /** A wrong year she sometimes says first and then corrects ("1962… no, '61"). GDD §3.2. */
   misremembers: z.number().int().optional(),
+  /**
+   * A wrong year she is sure of and never corrects (docs/14 phase 3, "she misremembers, the room corrects her"). The
+   * data keeps the true `year`; her mind (forgetful) has this one instead, so she always tells it with this year, and
+   * only the room can show she's wrong. Fixed in data, like everything she says: the model never decides it.
+   */
+  insists: z.number().int().optional(),
+  /**
+   * She only remembers this one properly once she has seen the object (docs/14 phase 2, "seeing it brings it back"):
+   * scene object ids. Until the player has looked at one of them closely or shown it to her, her mind has `veiled`
+   * instead: the same memory without its year or the detail that matters, and a nudge toward the object.
+   */
+  revealed_by: z.array(z.string()).min(1).optional(),
+  /** What she remembers before seeing the object (with `revealed_by`). Never says the year or the answer. */
+  veiled: z.string().optional(),
   salience: z.number().int().min(1).max(5),
 });
 
@@ -365,14 +379,36 @@ export function saysValue(text: string, value: string): boolean {
   return new RegExp(`(^|[^a-z0-9])${v}([^a-z0-9]|$)`, "i").test(text);
 }
 
+/** A memory as she believes it: a fact she `insists` on gets her year, in its year and in its words. */
+export function asBelieved(f: Fact): Fact {
+  if (f.insists === undefined || f.year === undefined) return f;
+  return { ...f, year: f.insists, text: f.text.replaceAll(String(f.year), String(f.insists)) };
+}
+
 /**
- * The world as Grandma remembers it on this note: without the memories and stories that say an answer she doesn't
- * remember (Slot.hidden). Her brain (model or offline) and her topic cards use this; the checks use the whole world.
+ * The world as Grandma remembers it on this note: the years she insists on instead of the true ones, and without the
+ * memories and stories that say an answer she doesn't remember (Slot.hidden). A hidden answer she insists on is the
+ * exception: she keeps that memory, with her wrong year, and the room has to correct her. Her brain (model or offline)
+ * and her topic cards use this; the checks use the whole world.
  */
-export function forgetful(world: GrandmaWorld, recipe: Recipe): GrandmaWorld {
+/** A memory as she has it before seeing the object it needs (Fact.revealed_by): the veiled words, no year. */
+export function asVeiled(f: Fact, seen: readonly string[]): Fact {
+  if (!f.revealed_by || f.veiled === undefined || f.revealed_by.some((id) => seen.includes(id))) return f;
+  const { year: _y, misremembers: _m, insists: _i, ...rest } = f;
+  return { ...rest, text: f.veiled };
+}
+
+/**
+ * `seen`: the scene objects the player has looked at closely or shown her this visit (seenObjects in run.ts). Memories
+ * that need one of them (Fact.revealed_by) are veiled until then.
+ */
+export function forgetful(world: GrandmaWorld, recipe: Recipe, seen: readonly string[] = []): GrandmaWorld {
+  const changes = world.facts.some((f) => f.insists !== undefined || f.revealed_by);
+  const believed = changes ? { ...world, facts: world.facts.map((f) => asVeiled(asBelieved(f), seen)) } : world;
   const hidden = hiddenAnswers(world, recipe);
-  if (!hidden.length) return world;
-  const ids = new Set(recipe.slots.filter((s) => s.hidden).map((s) => s.fact_id));
+  if (!hidden.length) return believed;
+  world = believed;
+  const ids = new Set(recipe.slots.filter((s) => s.hidden && factById(world, s.fact_id)?.insists === undefined).map((s) => s.fact_id));
   const says = (t: string) => hidden.some((a) => saysValue(t, a));
   // The line's pointer memory ("the sign in the hall is no better… a photo of the porch in the album") is what she
   // says when asked about it in any words, not only through its card: it sends the player to the room.
@@ -476,6 +512,21 @@ export function checkWorld(world: GrandmaWorld): string[] {
   for (const f of world.facts) {
     if (f.year === undefined) continue;
     if (f.year < world.profile.birth_year || f.year > thisYear) problems.push(`fact ${f.id}: year ${f.year} is outside ${world.profile.birth_year}–${thisYear}`);
+  }
+  // A year she insists on: only on a dated fact, not as well as a self-correction, and not the true year.
+  for (const f of world.facts) {
+    if (f.insists === undefined) continue;
+    if (f.year === undefined) problems.push(`fact ${f.id}: insists on ${f.insists} but has no year`);
+    else if (f.insists === f.year) problems.push(`fact ${f.id}: insists on its own year`);
+    else if (!f.text.includes(String(f.year))) problems.push(`fact ${f.id}: its text must say ${f.year}, so her version can say ${f.insists} instead`);
+    if (f.misremembers !== undefined) problems.push(`fact ${f.id}: has both misremembers and insists`);
+  }
+  // A memory that needs an object: its veiled words never give away what seeing the object brings back.
+  for (const f of world.facts) {
+    if (Boolean(f.revealed_by) !== (f.veiled !== undefined)) problems.push(`fact ${f.id}: revealed_by and veiled go together`);
+    if (f.veiled === undefined) continue;
+    if (f.year !== undefined && f.veiled.includes(String(f.year))) problems.push(`fact ${f.id}: veiled says its year ${f.year}`);
+    if (typeof f.object === "number" && f.veiled.includes(String(f.object))) problems.push(`fact ${f.id}: veiled says its number ${f.object}`);
   }
   // Self-corrections: a nearby wrong year on a fact that has a year, never a year she must hide.
   for (const f of world.facts) {

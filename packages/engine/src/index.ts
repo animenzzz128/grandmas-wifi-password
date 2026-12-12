@@ -14,3 +14,4 @@ export * from "./topics.ts";
 export * from "./variety.ts";
 export * from "./compose.ts";
 export * from "./playstats.ts";
+export * from "./memoir.ts";
