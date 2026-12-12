@@ -19,6 +19,7 @@ import {
   validateReply,
   validationContext,
   forgetful,
+  seenObjects,
 } from "@gwp/engine";
 import type { GrandmaOutput, GrandmaWorld, Recipe, RunState, TurnInput, GrandmaLines } from "@gwp/engine";
 
@@ -65,6 +66,9 @@ const GrandmaReply = z.object({
 
 const MAX_ATTEMPTS = 2;
 
+/** What she has seen this visit, counting the object being shown now. */
+const seenOf = (args: ReplyArgs) => seenObjects(args.run, args.input.kind === "show" ? args.input.object.id : undefined);
+
 type Generate = (args: ReplyArgs, priorErrors: string[]) => Promise<{ output: GrandmaOutput | null; usage?: BrainResult["usage"] }>;
 
 async function withValidation(args: ReplyArgs, generate: Generate, validate = true): Promise<BrainResult> {
@@ -75,7 +79,8 @@ async function withValidation(args: ReplyArgs, generate: Generate, validate = tr
   const usage: NonNullable<BrainResult["usage"]> = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   // Her brain works from what she remembers on this note (an answer only the room shows is not in it); the checks
   // use the whole world.
-  const mind: ReplyArgs = { ...args, world: forgetful(args.world, args.recipe) };
+  // Memories that need an object (Fact.revealed_by) come back once the player has looked at it or shown it to her.
+  const mind: ReplyArgs = { ...args, world: forgetful(args.world, args.recipe, seenOf(args)) };
   for (let attempt = 1; attempt <= (validate ? MAX_ATTEMPTS : 1); attempt++) {
     const { output, usage: u } = await generate(mind, errors);
     if (u) {
@@ -114,6 +119,7 @@ export class MockBrain implements GrandmaBrain {
         seed: `${args.run.id}:${args.run.questionCount}`,
         recentFactIds: args.run.lastFactIds,
         heardFactIds: args.run.heard ?? [],
+        seen: seenOf(args),
         saidText: args.run.history
           .filter((t) => t.role === "grandma")
           .map((t) => t.text)

@@ -3,8 +3,8 @@
  * from both the LLM Grandma and the mock Grandma.
  */
 import type { GrandmaWorld, Recipe } from "./world.ts";
-import { containsAllSlots, factById, hiddenAnswers, hiddenYears, objectValue, saysValue } from "./world.ts";
-import { factKeywords, foreignChars, hasSelfCorrection, leakForms, normalizeForMatch, plainText, resolveSelfCorrections, spacedDigitRuns, tokens } from "./text.ts";
+import { containsAllSlots, factById, hiddenAnswers, hiddenYears, objectValue, saysValue, worldLang } from "./world.ts";
+import { chineseDigitRuns, factKeywords, foreignChars, HAN, hasSelfCorrection, isZh, leakForms, normalizeForMatch, plainText, resolveSelfCorrections, sentences, spacedDigitRuns, tokens } from "./text.ts";
 
 export interface GrandmaOutput {
   reply: string;
@@ -32,12 +32,13 @@ export interface ValidationContext {
  */
 export function contradictions(world: GrandmaWorld, t: { reply: string; factIds: readonly string[] }): string[] {
   const cited = t.factIds.map((id) => factById(world, id)).filter((f): f is NonNullable<typeof f> => Boolean(f));
-  const citedYears = new Set(cited.map((f) => f.year).filter((y): y is number => typeof y === "number"));
+  // A year she insists on (Fact.insists) is the year she tells it with: not a contradiction, it's the puzzle.
+  const citedYears = new Set(cited.flatMap((f) => [f.year, f.insists]).filter((y): y is number => typeof y === "number"));
   const out: string[] = [];
   // Her allowed slips ("In 1965… no, '64") end on the right year: count the year she settles on, not the slip.
   const slips = new Map(world.facts.filter((f) => f.misremembers !== undefined && f.year !== undefined).map((f) => [f.misremembers!, f.year!] as [number, number]));
   const reply = resolveSelfCorrections(t.reply, slips);
-  for (const sentence of reply.split(/(?<=[.!?])\s+/)) {
+  for (const sentence of sentences(reply)) {
     const years = (sentence.match(/\b(1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
     if (!years.length) continue;
     for (const f of cited) {
@@ -63,19 +64,18 @@ const GENERIC_WORDS = new Set(["came", "along", "home", "year", "first", "little
  * fact that is a number) and one of the fact's own words. "In 1964 we bought the house on Maple" tells f_house.
  */
 export function factsToldIn(world: GrandmaWorld, reply: string, ids: readonly string[]): string[] {
-  const sentences = reply
-    .split(/(?<=[.!?…])\s+|\n+/)
-    .map((s) => ({ nums: new Set((s.match(/\d+/g) ?? []).map(Number)), words: new Set(tokens(s)) }));
+  const said = sentences(reply).map((s) => ({ nums: new Set((s.match(/\d+/g) ?? []).map(Number)), words: new Set(tokens(s)) }));
   return ids.filter((id) => {
     const fact = factById(world, id);
     if (!fact) return false;
     const n = fact.object;
-    if (typeof n === "number") return sentences.some((s) => s.nums.has(n));
+    if (typeof n === "number") return said.some((s) => s.nums.has(n));
     const year = fact.year;
     if (year === undefined) return false;
     // Only telling words count: "We got married in 1961" doesn't tell the 1961 honeymoon ("Walt got soaked").
-    const keys = [...factKeywords(world, fact)].filter((k) => !/^\d+$/.test(k) && k.length >= 4 && !GENERIC_WORDS.has(k));
-    return sentences.some((s) => s.nums.has(year) && keys.some((k) => s.words.has(k)));
+    // A Chinese key is a two-character piece (text.ts), which already names a thing ("电视", "结婚").
+    const keys = [...factKeywords(world, fact)].filter((k) => !/^\d+$/.test(k) && (k.length >= 4 || (HAN.test(k) && k.length >= 2)) && !GENERIC_WORDS.has(k));
+    return said.some((s) => s.nums.has(year) && keys.some((k) => s.words.has(k)));
   });
 }
 
@@ -103,6 +103,8 @@ function bareName(w: string): string {
 }
 
 const MAX_REPLY_CHARS = 700;
+/** Chinese says as much in far fewer characters: about 60 English words is about 120 characters. */
+const MAX_REPLY_CHARS_ZH = 300;
 
 /** Every number and capitalized word that appears anywhere in the world's own text. */
 export function worldVocabulary(world: GrandmaWorld): { numbers: Set<number>; names: Set<string> } {
@@ -120,6 +122,7 @@ export function worldVocabulary(world: GrandmaWorld): { numbers: Set<number>; na
   ];
   for (const f of world.facts) {
     if (f.year !== undefined) numbers.add(f.year);
+    if (f.insists !== undefined) numbers.add(f.insists);
     if (typeof f.object === "number") numbers.add(f.object);
   }
   numbers.add(world.profile.birth_year);
@@ -144,9 +147,13 @@ export function validateReply(world: GrandmaWorld, out: GrandmaOutput, ctx: Vali
   // Checks read the plain form: fullwidth "１９６１" is 1961, zero-width characters are gone (security review, iteration 34).
   const reply = resolveSelfCorrections(plainText(out.reply).trim(), corrections);
   if (!reply) errors.push("empty reply");
-  const foreign = foreignChars(reply);
-  if (foreign.length) errors.push(`characters outside plain English (${foreign.slice(0, 5).join(" ")}); write in plain English letters and digits`);
-  if (reply.length > MAX_REPLY_CHARS) errors.push(`reply too long (${reply.length} chars, max ${MAX_REPLY_CHARS})`);
+  const lang = worldLang(world);
+  const zh = isZh(lang);
+  const foreign = foreignChars(reply, lang);
+  if (foreign.length) errors.push(zh ? `characters outside Chinese and plain letters (${foreign.slice(0, 5).join(" ")}); write in simplified Chinese with Arabic digits` : `characters outside plain English (${foreign.slice(0, 5).join(" ")}); write in plain English letters and digits`);
+  if (zh && !HAN.test(reply) && reply) errors.push("reply is not in Chinese; answer in simplified Chinese");
+  const maxChars = zh ? MAX_REPLY_CHARS_ZH : MAX_REPLY_CHARS;
+  if (reply.length > maxChars) errors.push(`reply too long (${reply.length} chars, max ${maxChars})`);
   if (hasSelfCorrection(reply)) errors.push("self-correction on a memory that isn't marked for one (or to the wrong year); say the year once");
 
   // Numbers must come from the world (plus small counts and Grandma's age). A short year ("'61") counts
@@ -172,11 +179,14 @@ export function validateReply(world: GrandmaWorld, out: GrandmaOutput, ctx: Vali
     // Spelled-out years could dodge the digit check in hard mode.
     errors.push("spelled-out year in hard mode; give years in digits, or by anchor phrase when hidden");
   }
+  // The Chinese way round it: "一九六一年", or "六一年" for short.
+  const zhYears = chineseDigitRuns(reply).flatMap((r) => (r.length === 4 ? [Number(r)] : r.length === 2 ? [1900 + Number(r), 2000 + Number(r)] : []));
+  if (zhYears.some((y) => ctx.hiddenYears.has(y))) errors.push("said a hidden year in Chinese digits; give it only by its time phrase");
 
   // Capitalized words that aren't sentence-initial must be known names.
-  const sentences = reply.split(/(?<=[.!?…])\s+|\n+/);
+  // (Chinese names have no capitals, so a Chinese reply's names are left to the prompt and the eval's judge.)
   const unknown = new Set<string>();
-  for (const sentence of sentences) {
+  for (const sentence of sentences(reply)) {
     const words = sentence.match(/[A-Za-z][A-Za-z'-]*/g) ?? [];
     words.slice(1).forEach((w) => {
       const bare = bareName(w);

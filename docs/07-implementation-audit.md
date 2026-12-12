@@ -775,3 +775,70 @@ At Jacky's request: a way to see how much the game is played and how far people 
 - **Shared code:** the aggregation moved from `eval/src/playstats.ts` to `packages/engine/src/playstats.ts` (pure), with new per-day and per-tier views; `npm run stats` reads the files and uses it.
 - **GoatCounter (optional):** with `GOATCOUNTER_CODE` set, `/api/health` names the count URL, the client loads `https://gc.zgo.at/count.js`, and the CSP allows that script and the counting site; a visit start and a solve are counted as events with the difficulty only. Off by default: nothing is loaded and the CSP is unchanged. Chosen over a hosted database (Neon): the play data is already on the Fly volume, so a second store would add cost and a place for data to leak without adding numbers; GoatCounter adds what the logs can't see (page views, referrers, countries).
 - **Checks:** 335 tests (new: `admin.test.ts`, `noteStars.test.ts`), typecheck, build; the dashboard on a local server with this machine's logs (172 visits).
+
+## Iteration 69 (2026-12-11): a second room-only part for Medium (docs/15, next step)
+
+Medium had one part only the room could answer (the painted house number), so only 7 notes. Following docs/14 phase 2 and the first idea at the end of docs/15:
+- **`high_game`** ("the score I'm proudest of", number, 1 hop + room, `hidden`): on its notes Grandma remembers only a pointer, "my best bowling game… two hundred and something… the league gave me a little trophy" (`f_high_game_ptr`). The 212 memories leave her mind for that note (`forgetful`), and the validator rejects a reply that says 212.
+- **The room, in two halves** (objects give hops, never answers): the trophy plaque now reads "a 2, a blank where years of polishing wore the middle digit away, and another 2"; the fridge door gains a league scorecard with only its middle digit, a 1. Her nudges point at the trophy, then the fridge.
+- **Result:** 16 parts → 51 notes (Easy 26, **Medium 13**, Hard 12). The pair with `tuesday_friend` is left out automatically: one memory says Marge and 212 together.
+- **Checks:** 373 tests (new walkthrough `medium:sock_thief+high_game`; ten direct questions for the part in the probe, none gets 212), validate, golden, and in the browser a visit to the new note with the trophy card.
+
+## Iteration 70 (2026-12-11): she misremembers, the room corrects her (docs/14 phase 3)
+
+The first new kind of reasoning from phase 3: the player has to doubt Grandma.
+- **`Fact.insists`** (engine, schema): a wrong year she is sure of. The data keeps the true `year`; `asBelieved` gives her mind the insisted year in the fact's year and words, and `forgetful` applies it on every note, so model, offline Grandma and topic cards all tell it her way. On a note whose hidden answer she insists on, she keeps the memory (with her year) instead of forgetting it. The validator counts her year as no contradiction and knows the number; on its note the true year is rejected like any hidden answer. `checkWorld`: only on a dated fact whose text says its true year, never with `misremembers`.
+- **Content:** `f_walleye` ("the one fish worth bragging about… a twelve-pound walleye off Presque Isle, in 1973"; she insists on 1975), and `f_walt_hobby` now says he caught exactly one fish worth bragging about. The tackle box (fishing rod) gets a clipping: "Walt Kowalczyk and his daughter Linda, 10", date torn off. Part `walleye_year`: 2 hops + room, Hard only (`medium.max_part: 2` keeps Medium's 13 notes as they were).
+- **Result:** 17 parts → 58 notes (Easy 26, Medium 13, **Hard 19**).
+- **Checks:** 385 tests (new `insists.test.ts`; walkthrough `hard:sock_thief+walleye_year!`; trusting her 1975 at the router is a wrong part; ten direct questions in the probe), validate, golden, typecheck; in the browser she says 1975 and the tackle box shows the clipping.
+
+## Iteration 71 (2026-12-11): ruling out (docs/14 phase 3)
+
+The second new kind of reasoning: the answer is whoever is left.
+- **`snow_pet`** ("the pet that hid from the snow", word, 3 hops, Hard): she remembers one of her animals hid under the bed every first snowfall but can't say which (`f_snow_scaredy`, on the pets card too). Biscuit is ruled out by her (`f_biscuit_snow`: "loved the snow… like a little snowplow"); Buttons by the album (now a cocker spaniel sitting on a snowy porch step in falling snow, plainly delighted) and by her old line about Michael blaming the spaniel; so it's Pickles.
+- **Things that had to change around it:**
+  - **The cat needed a room object** (every answer has one): the album's last page now has a blurry photo of the orange cat bolting across an armchair, "our cat, who would NOT sit still". It replaces the empty photo corner, which was never a clue.
+  - **No object may show an answer** (tested): the fridge's "jar of dill pickles" said "pickles", so it is sauerkraut now.
+  - **Little things may never name an answer:** the two cat lines say "our cat" instead of "Pickles". The offline Grandma also skips any little thing that names an answer, as she already did for memories.
+  - **The album photos are drawn in code** (`scene/photos.ts`), so the spaniel photo gained snow (steps, drifts, falling flakes) and there is a new `cat` photo: the text and the picture agree.
+  - The English and Chinese album page strings changed with them.
+- **Result:** 18 parts → 68 notes (Easy 26, Medium 13, **Hard 29**).
+- **Checks:**
+  - 396 tests, including a walkthrough for `hard:snow_pet+first_door!` and ten direct questions for the part in the probe;
+  - the aside test's time limit is raised to 30 s, since it runs every note 280 times;
+  - validate, golden and typecheck;
+  - in the browser, her "can't remember which one" reply, Biscuit's snow memory, and the two new album photos.
+
+## Iteration 72 (2026-12-11): Rosie's memoir (docs/14 P9, phase 4)
+
+A reason to chat about anything, across visits.
+- **Engine** (`memoir.ts`):
+  - `memoirFacts` counts real memories, leaving out pointer memories and the Wi-Fi meta memory (40 for Rosie);
+  - `memoryKey` gives each one an opaque key (a hash of world and fact id), so the client can count without learning the world's fact ids;
+  - `AskResponse.memories` lists the keys a reply told;
+  - `RunView.memoryTotal` gives the total.
+- **Client** (`apps/web/src/memoir.ts`):
+  - every memory she tells is kept in this browser with the line she told it in, per Grandma by nickname;
+  - the notebook gets a "📖 Rosie's memories: 6 of 40 heard" section that opens to her lines, newest first;
+  - the title screen shows the same count once there is one;
+  - strings in English and Chinese.
+- **Not done:** unlocking an old photo when a set is complete. Par from measured play needs the AI player on a paid model; I measured nothing, and the defaults stand until a run is approved. The offline fairness bot asks every card it can, so it can't measure the fewest questions.
+- **Checks:**
+  - 401 tests (new: engine `memoir.test.ts`, web `memoir.test.ts`, an API test that replies carry opaque keys and canned lines carry none);
+  - validate, golden and typecheck;
+  - in the browser, three questions gave 6 memories in the notebook, and the title shows the count after a reload.
+
+## Iteration 73 (2026-12-11): seeing it brings it back (docs/14 phase 2)
+
+Getting a memory out of her now can take the room (P5: "she answers everything she's asked").
+- **`Fact.revealed_by` + `Fact.veiled`** (engine, schema): a memory she only has properly once the player has looked closely at one of those objects or shown it to her. Until then her mind (`forgetful(world, recipe, seen)`) has the veiled words and no year, so the model, the offline Grandma and the topic cards all tell the vague version; a "When was that?" card gets her "couldn't put a year on that" line.
+  - `seenObjects(run)` is every `inspect:` event plus every object shown, plus the one being shown now.
+  - The data keeps the truth, and the checks use the whole world.
+  - `checkWorld`: the two fields go together, and the veiled words never say the year or the number.
+  - `checkScene`: every `revealed_by` object is in the room.
+- **First use:** Michael's birth year (1966), a link of the Hard snowstorm chain. Before the album she says "The year? Oh, it's right on the tip of my tongue. His birth announcement is tucked in the back of my album."
+- **Checks:**
+  - 405 tests: new `veil.test.ts`, and the Hard walkthrough now asks, looks at the album, and asks again. Walkthroughs support `look:<object>` steps, which aren't counted as questions.
+  - The probe's promised route for Michael's birth is now "ask → tip of my tongue, show the album → 1966".
+  - Validate, golden and typecheck pass.
+  - In the browser: veiled before the album, 1966 after.

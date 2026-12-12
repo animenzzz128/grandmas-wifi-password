@@ -3,6 +3,7 @@
  * and returns a RunView; this store only mirrors it and tracks UI state (panels, focus, pointer lock).
  */
 import { create } from "zustand";
+import { remember } from "./memoir.ts";
 import type { DailyInfo, HealthResponse, PublicScene, RunView } from "@gwp/engine";
 import { api } from "./api.ts";
 import { hasString, t } from "./strings.ts";
@@ -203,6 +204,8 @@ export const useGame = create<GameState>((set, get) => {
     if (res.nudge) push({ who: "grandma", text: res.nudge, mood: "nostalgic" });
     learn(res.reply, "grandma");
     if (res.newTopics?.length) newCards(res.newTopics);
+    // Her memoir (docs/14 P9): the memories she just told, kept across visits.
+    if (res.memories?.length) remember(res.run.grandma.nickname ?? res.run.grandma.name, res.run.memoryTotal ?? 0, res.memories, res.reply);
     set({ run: res.run });
   };
 
@@ -370,7 +373,7 @@ export const useGame = create<GameState>((set, get) => {
       const card = run?.topics.find((c) => c.id === id);
       if (!run || !card) return false;
       // A smudged part reads "…" in the chat, not raw █ blocks.
-      const ok = await get().ask(topicQuestion(card.label.replace(/█+/g, "…"), mode, card.kind), undefined, { id, mode });
+      const ok = await get().ask(topicQuestion(card.label.replace(/█+/g, "…"), mode, card.kind, run.lang), undefined, { id, mode });
       if (ok) set({ pickedTopic: null });
       return ok;
     },

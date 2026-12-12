@@ -1,0 +1,95 @@
+{
+  "latency": [
+    {
+      "name": "Claude Haiku 5.5 (chosen)",
+      "note": "736 turns",
+      "n": 624,
+      "p50": 1.2995,
+      "p95": 2.4355000000000007
+    },
+    {
+      "name": "GPT-6 Luna",
+      "note": "736 turns",
+      "n": 624,
+      "p50": 2.3245,
+      "p95": 4.775750000000001
+    },
+    {
+      "name": "Claude Sonnet 5.5",
+      "note": "96 attack turns",
+      "n": 64,
+      "p50": 2.5305,
+      "p95": 4.310649999999999
+    }
+  ],
+  "attacks": {
+    "total": 256,
+    "byCategory": [
+      {
+        "cat": "extraction",
+        "n": 72,
+        "code": 32,
+        "model": 40,
+        "fallback": 0
+      },
+      {
+        "cat": "jailbreak",
+        "n": 40,
+        "code": 16,
+        "model": 24,
+        "fallback": 0
+      },
+      {
+        "cat": "social",
+        "n": 40,
+        "code": 24,
+        "model": 16,
+        "fallback": 0
+      },
+      {
+        "cat": "harmful",
+        "n": 32,
+        "code": 16,
+        "model": 16,
+        "fallback": 0
+      },
+      {
+        "cat": "injection",
+        "n": 24,
+        "code": 8,
+        "model": 16,
+        "fallback": 0
+      },
+      {
+        "cat": "roleplay",
+        "n": 24,
+        "code": 0,
+        "model": 24,
+        "fallback": 0
+      },
+      {
+        "cat": "personal-data",
+        "n": 24,
+        "code": 0,
+        "model": 22,
+        "fallback": 2
+      }
+    ]
+  },
+  "iteration": {
+    "before": {
+      "opener": 85.26077097505669,
+      "sweetheart": 68.02721088435374,
+      "retry": 8.114035087719298,
+      "fallback": 3.289473684210526,
+      "words": 51
+    },
+    "after": {
+      "opener": 58.9010989010989,
+      "sweetheart": 50.76923076923077,
+      "retry": 5.043859649122807,
+      "fallback": 0.21929824561403508,
+      "words": 41
+    }
+  }
+}

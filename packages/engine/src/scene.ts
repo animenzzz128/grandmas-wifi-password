@@ -89,7 +89,11 @@ export function toPublicScene(scene: SceneManifest): PublicScene {
 }
 
 /** Cross-checks between a scene and its world. */
-export function checkScene(scene: SceneManifest, factIds: Set<string>): string[] {
+/**
+ * `reveals`: for a world's memories that need an object (Fact.revealed_by), the object ids; each must be something in
+ * this room the player can look at.
+ */
+export function checkScene(scene: SceneManifest, factIds: Set<string>, reveals: { id: string; revealed_by?: string[] }[] = []): string[] {
   const problems: string[] = [];
   const ids = new Set<string>();
   for (const item of [...scene.props, ...scene.interactables]) {
@@ -118,6 +122,8 @@ export function checkScene(scene: SceneManifest, factIds: Set<string>): string[]
       problems.push(`scene ${scene.id}: spawn is inside ${item.id}; the player would be stuck`);
     }
   }
+  const things = new Set(scene.interactables.map((x) => x.id));
+  for (const f of reveals) for (const id of f.revealed_by ?? []) if (!things.has(id)) problems.push(`scene ${scene.id}: fact ${f.id} is revealed by ${id}, which isn't in the room`);
   return problems;
 }
 

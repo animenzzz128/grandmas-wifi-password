@@ -16,6 +16,7 @@ import { saveNoteStars } from "../noteStars.ts";
 import { ExamineCard } from "./Examine.tsx";
 import { saveDailyRecord } from "../daily.ts";
 import { revealPlan, typedLength } from "../typeout.ts";
+import { memoirOf } from "../memoir.ts";
 
 function Teacup() {
   const run = useGame((s) => s.run)!;
@@ -97,6 +98,25 @@ function Objectives() {
   );
 }
 
+/** Her memoir (docs/14 P9): every memory she has told you, across visits, in her own words. */
+function MemoirSection({ name, grandma }: { name: string; grandma: string }) {
+  const m = memoirOf(grandma);
+  if (!m.total) return null;
+  return (
+    <details className="group memoir">
+      <summary>
+        <h4>{t("memoir.count", { name, n: m.heard, total: m.total })}</h4>
+      </summary>
+      {m.lines.map((l) => (
+        <p key={l} className="entry">
+          “{l}”
+        </p>
+      ))}
+      <p className="hint">{t("memoir.hint")}</p>
+    </details>
+  );
+}
+
 /** Tab: everything the player has learned so far, grouped, with the sentence it came from. */
 function NotebookCard() {
   const run = useGame((s) => s.run)!;
@@ -137,6 +157,7 @@ function NotebookCard() {
             </div>
           ),
       )}
+      <MemoirSection name={run.grandma.nickname ?? run.grandma.name} grandma={run.grandma.nickname ?? run.grandma.name} />
       <button className="ghost" onClick={() => openPanel(null)}>
         {t("close")}
       </button>

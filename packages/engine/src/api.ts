@@ -9,7 +9,8 @@ import type { RunState } from "./run.ts";
 import { RULES } from "./rules.ts";
 import { noteText, stars } from "./run.ts";
 import { noteParts, noteTopics, topicReadable, worldTopics } from "./topics.ts";
-import { factById, slotParts } from "./world.ts";
+import { factById, slotParts, worldLang } from "./world.ts";
+import { memoirFacts } from "./memoir.ts";
 
 export const MoodSchema = z.enum(["happy", "nostalgic", "teasing", "confused", "sleepy", "suspicious", "worried"]);
 
@@ -111,6 +112,10 @@ export const RunView = z.strictObject({
   questionCount: z.number().int(),
   status: z.enum(["playing", "solved", "failed", "bedtime"]),
   greeting: z.string(),
+  /** The language she speaks ("en", "zh-CN"): the player asks in it, by keyboard or voice. */
+  lang: z.string().optional(),
+  /** How many memories her memoir has in all (memoir.ts). */
+  memoryTotal: z.number().int().optional(),
   relaxed: z.boolean(),
   /** Daily Grandma number, when this visit is the daily puzzle. */
   daily: z.number().int().optional(),
@@ -177,6 +182,8 @@ export const AskResponse = z.strictObject({
   misheard: z.strictObject({ heard: z.string(), said: z.string(), as: z.string() }).optional(),
   /** Labels of topic cards this reply brought up. */
   newTopics: z.array(z.string()).optional(),
+  /** The memoir keys of the memories this reply told (memoir.ts): opaque, for the cross-visit collection. */
+  memories: z.array(z.string()).optional(),
   run: RunView,
 });
 
@@ -264,6 +271,8 @@ export function toRunView(state: RunState, world: GrandmaWorld, recipe: Recipe, 
     questionCount: state.questionCount,
     status: state.status,
     greeting,
+    lang: worldLang(world),
+    memoryTotal: memoirFacts(world).length,
     relaxed: Boolean(state.relaxed),
     ...(state.daily ? { daily: state.daily } : {}),
     topics: topicViews(state, world, recipe),

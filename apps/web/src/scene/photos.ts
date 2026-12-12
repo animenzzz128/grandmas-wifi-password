@@ -16,6 +16,7 @@ import {
   CanvasTexture,
   CircleGeometry,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
   Group,
@@ -38,7 +39,7 @@ import { develop, flipRows } from "./develop.ts";
 import type { PhotoStyle } from "./develop.ts";
 import { buildDog, buildPerson } from "./people.ts";
 
-export type PhotoId = "wedding" | "beagle" | "cocker" | "cherry" | "porch";
+export type PhotoId = "wedding" | "beagle" | "cocker" | "cherry" | "porch" | "cat";
 
 interface PhotoSet {
   scene: Scene;
@@ -52,8 +53,9 @@ const PRINT: Record<PhotoId, [number, number]> = {
   cocker: [400, 300],
   cherry: [400, 300],
   porch: [400, 300],
+  cat: [400, 300],
 };
-const STYLE: Record<PhotoId, PhotoStyle> = { wedding: "bw", beagle: "faded", cocker: "faded", cherry: "faded", porch: "faded" };
+const STYLE: Record<PhotoId, PhotoStyle> = { wedding: "bw", beagle: "faded", cocker: "faded", cherry: "faded", porch: "faded", cat: "faded" };
 
 const mat = (color: string, rough = 0.9) => new MeshStandardMaterial({ color, roughness: rough, flatShading: true });
 
@@ -207,13 +209,34 @@ const SETS: Record<PhotoId, (m: Models) => PhotoSet> = {
     return s;
   },
 
-  // A cocker spaniel sitting on a porch step.
+  // A cocker spaniel sitting on a snowy porch step in falling snow, happy as anything: she was never the pet that hid
+  // from the snow (the snow_pet riddle, iteration 71).
   cocker() {
-    const s = setOf("#c8d6de", 38);
-    s.scene.add(box(8, 0.02, 8, "#6f7f4a", 0, -0.01, 0));
+    const s = setOf("#dfe5ea", 38);
+    s.scene.add(box(8, 0.02, 8, "#eef1f4", 0, -0.01, 0));
     const wood = mat("#9b8a72");
-    for (let i = 0; i < 3; i++) s.scene.add(box(1.8, 0.18, 0.34, wood, 0, 0.09 + i * 0.18, -i * 0.34));
+    const snow = mat("#f6f8fa", 1);
+    for (let i = 0; i < 3; i++) {
+      s.scene.add(box(1.8, 0.18, 0.34, wood, 0, 0.09 + i * 0.18, -i * 0.34));
+      s.scene.add(box(1.7, 0.04, 0.3, snow, 0, 0.2 + i * 0.18, -i * 0.34 + 0.01)); // snow on the step
+    }
     s.scene.add(box(3, 0.54, 1.5, wood, 0, 0.27, -1.3));
+    s.scene.add(box(2.9, 0.05, 1.4, snow, 0, 0.565, -1.3));
+    // Drifts banked against the steps.
+    for (const [x, z, r] of [[-1.15, 0.05, 0.32], [-1.0, -0.4, 0.28], [1.1, 0.1, 0.3], [1.25, -0.35, 0.26], [-0.7, 0.35, 0.2], [0.8, 0.4, 0.22]] as const) {
+      const d = new Mesh(new IcosahedronGeometry(r, 1), snow);
+      d.scale.y = 0.55;
+      d.position.set(x, r * 0.3, z);
+      s.scene.add(d);
+    }
+    // Falling snow (fixed positions, so the photo is the same every time).
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 70; i++) {
+      const f = new Mesh(new IcosahedronGeometry(0.028, 0), new MeshBasicMaterial({ color: "#ffffff" }));
+      f.position.set(-1.6 + rnd() * 3.2, 0.2 + rnd() * 1.8, -0.8 + rnd() * 1.6);
+      s.scene.add(f);
+    }
     const wall = new Mesh(new PlaneGeometry(4, 2.6), new MeshStandardMaterial({ map: siding("#e8e1cf"), roughness: 1 }));
     wall.position.set(0, 1.84, -1.9);
     s.scene.add(wall);
@@ -224,6 +247,45 @@ const SETS: Record<PhotoId, (m: Models) => PhotoSet> = {
     s.scene.add(dog);
     s.camera.position.set(0.2, 0.75, 1.5);
     s.camera.lookAt(0, 0.55, -0.35);
+    return s;
+  },
+
+  // Our cat, who would NOT sit still: an orange streak across the armchair (iteration 71; the caption is on the page).
+  cat() {
+    const s = setOf("#d8cbb0", 40);
+    s.scene.add(box(6, 0.02, 6, "#7a5a3c", 0, -0.01, 0));
+    s.scene.add(box(6, 2.4, 0.1, "#d9c9a3", 0, 1.2, -0.9));
+    s.scene.add(box(1.5, 0.45, 0.8, "#7b3b3b", 0, 0.225, -0.3)); // armchair seat
+    s.scene.add(box(1.5, 0.75, 0.2, "#6e3434", 0, 0.8, -0.65)); // back
+    for (const x of [-0.8, 0.8]) s.scene.add(box(0.2, 0.6, 0.8, "#6e3434", x, 0.45, -0.3)); // arms
+    // Motion blur: faint copies of the body trailing back along the way it ran, then the cat itself, head first,
+    // half out of the frame.
+    const orange = (opacity: number) => new MeshStandardMaterial({ color: "#d9822b", roughness: 1, transparent: opacity < 1, opacity });
+    for (let i = 0; i < 4; i++) {
+      const ghost = new Mesh(new IcosahedronGeometry(0.15, 1), orange(0.12 + i * 0.07));
+      ghost.scale.set(1.7, 0.75, 0.85);
+      ghost.position.set(-0.5 + i * 0.18, 0.6, -0.25);
+      s.scene.add(ghost);
+    }
+    const cat = new Group();
+    const body = new Mesh(new IcosahedronGeometry(0.15, 1), orange(1));
+    body.scale.set(1.7, 0.75, 0.85);
+    const head = new Mesh(new IcosahedronGeometry(0.1, 1), orange(1));
+    head.position.set(0.27, 0.07, 0);
+    cat.add(body, head);
+    for (const z of [-0.05, 0.05]) {
+      const ear = new Mesh(new ConeGeometry(0.035, 0.08, 4), orange(1));
+      ear.position.set(0.29, 0.17, z);
+      cat.add(ear);
+    }
+    const tail = new Mesh(new CylinderGeometry(0.03, 0.022, 0.36, 6), orange(0.7));
+    tail.rotation.z = 1.1;
+    tail.position.set(-0.3, 0.1, 0);
+    cat.add(tail);
+    cat.position.set(0.32, 0.6, -0.25);
+    s.scene.add(cat);
+    s.camera.position.set(0.1, 0.95, 1.7);
+    s.camera.lookAt(0, 0.6, -0.3);
     return s;
   },
 
@@ -489,7 +551,7 @@ export const ALBUM: { photo?: PhotoId; card?: CardId; caption?: string; empty?: 
     { photo: "cherry", caption: "Cherry St., our first home — moved out summer '64" },
     { photo: "porch", caption: "Summer '69" },
   ],
-  [{ empty: true }, { card: "announcement" }], // tucked in the back
+  [{ photo: "cat", caption: "our cat, who would NOT sit still" }, { card: "announcement" }], // tucked in the back
 ];
 
 /** One album page (cream paper, black photo corners, a caption in Grandma's hand). */

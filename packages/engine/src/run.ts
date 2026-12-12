@@ -6,6 +6,7 @@ import type { Difficulty, GrandmaWorld, Recipe } from "./world.ts";
 import { RULES } from "./rules.ts";
 import { progressFacts, slotAnswers } from "./world.ts";
 import { startingTopics } from "./topics.ts";
+import { normalizeForMatch } from "./text.ts";
 
 export type RunStatus = "playing" | "solved" | "failed" | "bedtime";
 
@@ -171,8 +172,20 @@ export function noteText(state: RunState, recipe: Recipe): { text: string; smudg
   return { text: smudged ? recipe.smudged_text! : recipe.note_text, smudged };
 }
 
-/** Exact match, as a real router would do. Leading/trailing spaces are forgiven. */
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/**
+ * The scene objects the player has looked at closely or shown Grandma this visit (and the one being shown now): what
+ * memories with Fact.revealed_by need before she tells them properly.
+ */
+export function seenObjects(state: Pick<RunState, "events" | "history">, showing?: string): string[] {
+  const seen = new Set<string>();
+  for (const e of state.events ?? []) if (e.startsWith("inspect:")) seen.add(e.slice("inspect:".length));
+  for (const t of state.history) if (t.objectId) seen.add(t.objectId);
+  if (showing) seen.add(showing);
+  return [...seen];
+}
+
+/** Exact match, as a real router would do. Leading/trailing spaces are forgiven; so are pinyin tone marks. */
+const norm = normalizeForMatch;
 
 export interface PartsResult {
   correct: boolean;
@@ -189,7 +202,8 @@ export interface PartsResult {
  */
 export function checkGuessParts(state: RunState, world: GrandmaWorld, recipe: Recipe, parts: readonly string[], now = new Date()): PartsResult {
   const expected = slotAnswers(world, recipe);
-  const right = expected.map((ok, i) => parts[i] !== undefined && ok.some((e) => norm(parts[i]!) === norm(e)));
+  // An empty part (or one of only punctuation) is never right, even against an answer that normalizes to nothing.
+  const right = expected.map((ok, i) => parts[i] !== undefined && norm(parts[i]!) !== "" && ok.some((e) => norm(parts[i]!) === norm(e)));
   const partsCorrect = right.filter(Boolean).length;
   const correct = partsCorrect === expected.length && parts.length === expected.length;
   state.guesses.push(parts.join(" + "));

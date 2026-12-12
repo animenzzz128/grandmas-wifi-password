@@ -4,7 +4,7 @@
   --accent: #c0563b;
   --panel: rgba(30, 22, 16, 0.82);
   --panel-ink: #f3e9d7;
-  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   color: var(--panel-ink);
 }
 
@@ -12,7 +12,7 @@
 /* Text size (Settings): every panel scales together, the 3D view doesn't. Zoom also scales vh/vw, so panel heights divide by it. */
 .card, .chat-log, .ask-bar, .top-left, .top-right, .prompt, .look-hint, .hint-toast, .loading-pill, .title-screen > :not(.panel-wrap) { zoom: var(--text-scale, 1); }
 /* Readable font (Settings): plain sans-serif with extra spacing, also for the handwritten note and router. */
-.readable, .readable * { font-family: Verdana, Tahoma, "Segoe UI", sans-serif !important; letter-spacing: 0.02em; word-spacing: 0.08em; }
+.readable, .readable * { font-family: Verdana, Tahoma, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important; letter-spacing: 0.02em; word-spacing: 0.08em; }
 .readable .chat-log, .readable .card { line-height: 1.5; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #1b140f; }
 
@@ -57,7 +57,7 @@ input {
 
 .sticky {
   background: #f7e463; color: #3a3000; padding: 10px 12px; border-radius: 2px; transform: rotate(-1.5deg);
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35); font-family: "Comic Sans MS", "Segoe Print", cursive; max-width: 260px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35); font-family: "Comic Sans MS", "Segoe Print", "Kaiti SC", "STKaiti", "KaiTi", cursive; max-width: 260px;
 }
 .sticky small { display: block; margin-top: 6px; opacity: 0.75; font-family: inherit; }
 .sticky.big { font-size: 20px; max-width: 360px; margin: 8px auto; }
@@ -223,3 +223,8 @@ details.controls summary { cursor: pointer; text-decoration: underline; }
   .panel-wrap .card.examine-card { grid-template-columns: 1fr; }
   .examine-stage { min-height: 40vh; }
 }
+/* Her memoir in the notebook (docs/14 P9). */
+.notebook-card .memoir summary { cursor: pointer; list-style: none; }
+.notebook-card .memoir summary h4 { display: inline; text-transform: none; }
+.notebook-card .memoir summary::before { content: "📖 "; }
+.notebook-card .memoir .entry { font-style: italic; opacity: 0.85; }

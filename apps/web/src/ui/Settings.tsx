@@ -1,11 +1,11 @@
 /** Settings: graphics, look, text size and font, voice, relaxed mode. Saved in this browser. */
 import { useEffect, useState } from "react";
 import { ACTIONS, DEFAULT_KEYS, keyLabel, rebind, useSettings } from "../settings.ts";
-import type { Action, Quality } from "../settings.ts";
+import type { Action, Quality, UiLang } from "../settings.ts";
 
 /** Keys the player can move (the walking keys went with first-person walking in iteration 54). */
 const REBINDABLE: Action[] = ["notebook", "speak"];
-import { t } from "../strings.ts";
+import { switchLang, t } from "../strings.ts";
 
 /** Click an action, then press the key you want for it (Esc cancels). A key already in use swaps over. */
 function KeyBindings() {
@@ -59,6 +59,13 @@ export function SettingsCard({ onClose }: { onClose: () => void }) {
         </select>
       </label>
       <p className="hint">{t("settings.qualityHint")}</p>
+      <label>
+        {t("settings.language")}
+        <select value={s.lang} onChange={(e) => switchLang(e.target.value as UiLang)}>
+          <option value="en">English</option>
+          <option value="zh-CN">简体中文</option>
+        </select>
+      </label>
       <label>
         {t("settings.textScale")} <b>{Math.round(s.textScale * 100)}%</b>
         <input type="range" min={0.85} max={1.6} step={0.05} value={s.textScale} onChange={(e) => s.set({ textScale: Number(e.target.value) })} />
