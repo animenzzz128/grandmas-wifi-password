@@ -6,7 +6,7 @@
  *
  * Colours given as hex are sRGB (three converts them); constants inside the shader code are linear, as in Godot.
  */
-import { AdditiveBlending, Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, ShaderMaterial } from "three";
+import { AdditiveBlending, Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, ShaderChunk, ShaderMaterial } from "three";
 import type { Texture } from "three";
 import type { Material, WebGLProgramParametersWithUniforms } from "three";
 
@@ -476,6 +476,24 @@ export const highlightMaterial = new ShaderMaterial({
 
 // ---------------------------------------------------------------- tuned standard materials
 
+/**
+ * Wrap lighting for 奶奶's skin (12-13, phone review: "half her face is dark"): her floor lamp stands right at her
+ * side, and with ordinary lighting the terminator ran down the middle of her face as a hard line. Letting light wrap
+ * a little past 90° gives the soft fall-off of skin (light scatters under it) and a cartoon-friendly face.
+ */
+const WRAP = 0.6;
+const WRAPPED_LIGHTS = ShaderChunk.lights_physical_pars_fragment.replace(
+  "float dotNL = saturate( dot( geometryNormal, directLight.direction ) );",
+  `float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + ${WRAP.toFixed(2)} ) / ${(1 + WRAP).toFixed(2)} );`,
+);
+function wrapLit(m: MeshPhysicalMaterial): MeshPhysicalMaterial {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <lights_physical_pars_fragment>", WRAPPED_LIGHTS);
+  };
+  m.customProgramCacheKey = () => "skin-wrap";
+  return m;
+}
+
 function std(color: string, roughness: number, extra: Partial<ConstructorParameters<typeof MeshPhysicalMaterial>[0]> = {}) {
   const m = new MeshPhysicalMaterial({ color, roughness, ...extra });
   if ((extra.metalness ?? 0) >= 0.9) metals.add(m);
@@ -532,6 +550,13 @@ function build(key: string): Material | null {
       return knit({ color: "#b48553" });
     case "frog_knot":
       return std("#1a213b", 0.6, { sheen: 0.4, sheenColor: "#6a7aa8" });
+    // 奶奶 kind and cute (12-13): a wine-rose knitted cardigan, a soft silver perm, a jade bangle
+    case "knit_rose_cn":
+      return knit({ color: "#8c4656", stitch: 0.008 });
+    case "hair_silver_cn":
+      return std("#d9d2c8", 0.5, { sheen: 0.5, sheenColor: "#fff6ea", sheenRoughness: 0.5 }); // warm silver
+    case "jade":
+      return std("#5fa47a", 0.12, { clearcoat: 1, clearcoatRoughness: 0.1 });
     case "hair_grey":
       return std("#a9a9ad", 0.45, { sheen: 0.6, sheenColor: "#ffffff", sheenRoughness: 0.4 });
     case "glass_cup":
@@ -660,15 +685,15 @@ function build(key: string): Material | null {
       return std("#eebda4", 0.55, { sheen: 0.4, sheenColor: "#ffd0c0", sheenRoughness: 0.6 });
     // 奶奶 (12-12): warmer skin, dark brown eyes, grey brows, a quieter lip, tortoiseshell glasses.
     case "skin_cn":
-      return std("#e9bf9c", 0.55, { sheen: 0.35, sheenColor: "#ffd8bc", sheenRoughness: 0.6 });
+      return wrapLit(std("#e9bf9c", 0.55, { sheen: 0.35, sheenColor: "#ffd8bc", sheenRoughness: 0.6 }));
     case "skin_blush_cn":
-      return std("#e3a48c", 0.6, { sheen: 0.3, sheenColor: "#ffc8b0" });
+      return wrapLit(std("#ec9a90", 0.6, { sheen: 0.3, sheenColor: "#ffc0b0" }));
     case "iris_brown":
       return std("#2a1a12", 0.05, { clearcoat: 1 });
     case "brow_grey":
       return std("#6b6866", 0.6);
     case "lip_cn":
-      return std("#a8655e", 0.45);
+      return std("#c0625e", 0.45);
     case "frame_tortoise":
       return std("#4a2c18", 0.3, { clearcoat: 0.8 });
     case "skin_blush":

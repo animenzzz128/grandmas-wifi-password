@@ -89,6 +89,9 @@ export function qualityFor(gpu: string, touchOnly: boolean): Quality {
   return "high";
 }
 
+/** A phone or tablet: no mouse or trackpad at all (12-13: phones get their own render and input rules). */
+export const touchOnly = (): boolean => typeof window !== "undefined" && window.matchMedia?.("(any-pointer: fine)").matches === false;
+
 /** The GPU's name from WebGL, or "" if the browser hides it. */
 function gpuName(): string {
   try {

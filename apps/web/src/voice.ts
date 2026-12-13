@@ -159,7 +159,27 @@ type RecognitionCtor = new () => Recognition;
 const Ctor: RecognitionCtor | undefined =
   typeof window !== "undefined" ? ((window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: RecognitionCtor }).webkitSpeechRecognition) : undefined;
 
-export const canListen = (): boolean => Boolean(Ctor);
+export const canListen = (): boolean => Boolean(Ctor) && !micOffline();
+
+/**
+ * Speech recognition in Chrome sends audio to Google's service, which mainland China can't reach (12-13, phone
+ * review): after one network failure the 🎤 is put away on this device instead of failing on every press.
+ */
+const MIC_OFFLINE = "gwp.micOffline";
+export function micOffline(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(MIC_OFFLINE) === "1";
+  } catch {
+    return false;
+  }
+}
+export function markMicOffline() {
+  try {
+    localStorage.setItem(MIC_OFFLINE, "1");
+  } catch {
+    /* private mode: it simply asks again next time */
+  }
+}
 
 let active: Recognition | null = null;
 

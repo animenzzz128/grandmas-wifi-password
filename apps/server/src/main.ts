@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import type { Context } from "hono";
 import { createApp } from "./app.ts";
 import { loadEnv, readConfig } from "./config.ts";
 import { loadGameData } from "./data.ts";
@@ -40,8 +41,15 @@ const app = createApp({ data, brain, store, voice, asksPerMinute: config.asksPer
 // In production the server also serves the built web client (npm run build first).
 if (existsSync(config.webDist)) {
   const root = relative(process.cwd(), config.webDist);
-  app.use("/*", serveStatic({ root }));
-  app.get("/*", serveStatic({ root, path: "index.html" }));
+  // Brotli/gzip copies made at build time (tools/precompress.mjs): the 3D models go out ~4x smaller (12-13, phones).
+  // Hashed build files never change; models, voices and fonts keep their names, so they're cached for a day and
+  // checked again; the page itself is always checked, so a new deploy shows at once.
+  const cache = (file: string, c: Context) => {
+    const path = file.replace(/\\/g, "/"); // Windows hands over backslashes
+    c.header("Cache-Control", /\/assets\//.test(path) ? "public, max-age=31536000, immutable" : /\.(glb|gltf|bin|mp3|wav|ttf|otf|woff2?|jpg|png|webp)(\.(br|gz))?$/.test(path) ? "public, max-age=86400" : "no-cache");
+  };
+  app.use("/*", serveStatic({ root, precompressed: true, onFound: cache }));
+  app.get("/*", serveStatic({ root, path: "index.html", onFound: cache }));
 }
 
 serve({ fetch: app.fetch, port: config.port }, (info) => {

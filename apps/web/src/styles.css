@@ -16,9 +16,10 @@
 .readable .chat-log, .readable .card { line-height: 1.5; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #1b140f; }
 
-/* The rough 3D look: render small, upscale without smoothing. */
+/* The rough 3D look: render small, upscale without smoothing. Not on phones (12-13): their high-density screens
+   turned it into stair-steps across her face. */
 #game-canvas { position: fixed !important; inset: 0; }
-#game-canvas canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+@media (any-pointer: fine) { #game-canvas canvas { image-rendering: pixelated; image-rendering: crisp-edges; } }
 
 button {
   font: inherit; cursor: pointer; border: 0; border-radius: 6px;
@@ -43,9 +44,10 @@ input {
 .controls { opacity: 0.7; font-size: 14px; }
 
 /* HUD */
-.hud { position: fixed; inset: 0; pointer-events: none; }
+/* Clear of the notch, the home bar and the on-screen keyboard (--kb, main.tsx) on phones (12-13). */
+.hud { position: fixed; top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); left: env(safe-area-inset-left, 0px); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); pointer-events: none; }
 .hud .card, .hud .ask-bar, .hud .chat-log, .hud .modal, .hud .stats { pointer-events: auto; }
-.top-left { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; }
+.top-left { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .top-right { position: absolute; top: 12px; right: 12px; }
 .hud-panel { background: var(--panel); border-radius: 8px; padding: 8px 12px; }
 .tea { display: flex; align-items: center; gap: 8px; }
@@ -81,7 +83,8 @@ input {
 .bottom { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, 94vw); display: flex; flex-direction: column; gap: 6px; }
 .chat-log { max-height: calc(30vh / var(--text-scale, 1)); overflow-y: auto; background: var(--panel); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.35; }
 .line.player { color: #bfe0ff; }
-.line.system { opacity: 0.7; font-style: italic; }
+.line.system { opacity: 0.85; font-style: italic; }
+:lang(zh-CN) .line.system, :lang(zh-CN) .notebook-card .riddle, :lang(zh-CN) .notebook-card .memoir .entry { font-style: normal; } /* Chinese has no italics: slanted Han reads as broken (12-13) */
 .cost { margin-left: 8px; font-size: 12px; color: #e0a46a; }
 .ask-bar { display: flex; gap: 6px; position: relative; }
 .ask-bar.talking input { outline: 2px solid #f0c060; outline-offset: 1px; }
@@ -135,6 +138,7 @@ input {
 .card form { display: flex; gap: 6px; }
 .card form input { flex: 1; }
 .router-card { background: #1d2a1d; color: #9ff59f; font-family: Consolas, monospace; }
+:lang(zh-CN) .router-card { font-family: inherit; } /* Han characters in a monospace font sprawl and break badly (12-13) */
 .router-card input { font-family: Consolas, monospace; }
 .router-card input.wrong { border-color: #ff4d4d; background: #ffecec; }
 

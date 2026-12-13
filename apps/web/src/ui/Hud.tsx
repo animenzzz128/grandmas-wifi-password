@@ -6,8 +6,8 @@ import { useGame, partsLine } from "../store.ts";
 import { api } from "../api.ts";
 import { t, uiLang } from "../strings.ts";
 import { babble, chime, selectGrains, duckMusic, snore, startClock, startMusic, startWind, stopClock, stopMusic, toggleMute } from "../audio.ts";
-import { canListen, listen, speak, stopSpeaking } from "../voice.ts";
-import { useSettings } from "../settings.ts";
+import { canListen, listen, markMicOffline, speak, stopSpeaking } from "../voice.ts";
+import { touchOnly, useSettings } from "../settings.ts";
 import { SettingsCard } from "./Settings.tsx";
 import { CardStrip } from "./Cards.tsx";
 import { Smudged } from "./Smudged.tsx";
@@ -143,7 +143,7 @@ function NotebookCard() {
         </div>
       )}
       {notebook.length === 0 && pins.length === 0 && <p>{t("notebook.empty")}</p>}
-      {pins.length === 0 && <p className="hint">{t("notebook.pinHint")}</p>}
+      {pins.length === 0 && <p className="hint">{t(touchOnly() ? "notebook.pinHintTouch" : "notebook.pinHint")}</p>}
       {groups.map(
         (g) =>
           g.items.length > 0 && (
@@ -491,6 +491,7 @@ function AskBar() {
   const listening = useGame((s) => s.listening);
   const voiceTick = useGame((s) => s.voiceTick);
   const input = useRef<HTMLInputElement>(null);
+  const [micOk, setMicOk] = useState(canListen);
   /** Ask by voice: interim words fill the box; the final words are sent. */
   const startListening = () => {
     listen({
@@ -499,7 +500,14 @@ function AskBar() {
         setText("");
         void ask(words, { confidence }).then((ok) => !ok && setText(words));
       },
-      onError: (code) => useGame.getState().showHint(code === "not-allowed" ? t("talk.micDenied") : code === "unsupported" ? t("talk.micUnsupported") : t("talk.micError")),
+      onError: (code) => {
+        if (code === "network" || code === "service-not-allowed") {
+          markMicOffline();
+          setMicOk(false);
+          return useGame.getState().showHint(t("talk.micOffline"));
+        }
+        useGame.getState().showHint(code === "not-allowed" ? t("talk.micDenied") : code === "unsupported" ? t("talk.micUnsupported") : t("talk.micError"));
+      },
     });
   };
   const seenVoice = useRef(voiceTick);
@@ -525,7 +533,9 @@ function AskBar() {
     if (!q || useGame.getState().busy) return; // live state: two quick Enters in one tick send once
     setText("");
     if (!(await ask(q))) setText(q); // didn't reach her: keep the question so Enter retries it
-    input.current?.focus();
+    // On a phone the keyboard goes away so her answer (and her face) can be seen; on a computer keep typing.
+    if (touchOnly()) input.current?.blur();
+    else input.current?.focus();
   };
   return (
     <form
@@ -549,7 +559,7 @@ function AskBar() {
         }}
         onBlur={() => setTalking(false)}
       />
-      {canListen() && (
+      {micOk && (
         <button type="button" className={`mic ${listening ? "on" : ""}`} title={t("ask.mic")} disabled={!playing} onClick={startListening}>
           {listening ? "●" : "🎤"}
         </button>
@@ -613,7 +623,7 @@ function RouterCard() {
               aria-label={`${t("router.slot", { n: i + 1 })}${marks[i] === true ? ` (${t("router.partRight", { n: i + 1 })})` : ""}`}
               value={p}
               maxLength={40}
-              autoFocus={i === 0}
+              autoFocus={i === 0 && !touchOnly()} // a phone's keyboard only when the player taps the box
               placeholder={t("router.slot", { n: i + 1 })}
               onChange={(e) => {
                 const next = [...parts];
@@ -772,7 +782,7 @@ export function Hud() {
       <AudioDirector />
       <FpsMeter />
       {panel && (
-        <div className="panel-wrap" role="dialog" aria-labelledby="panel-title">
+        <div className={`panel-wrap panel-${panel.type}`} role="dialog" aria-labelledby="panel-title">
           {panel.type === "inspect" && <ExamineCard key={panel.objectId} objectId={panel.objectId} />}
           {panel.type === "note" && <NoteCard />}
           {panel.type === "router" && <RouterCard />}

@@ -19,6 +19,7 @@ import { OpenAlbum } from "../scene/props.tsx";
 import { facingTurn, isAlbum, stepView, viewCount, viewer, viewsFor } from "../examine.ts";
 import type { PublicScene } from "@gwp/engine";
 import type { CardId } from "../scene/photos.ts";
+import { touchOnly } from "../settings.ts";
 
 type Item = PublicScene["interactables"][number];
 
@@ -256,7 +257,7 @@ export function ExamineCard({ objectId }: { objectId: string }) {
     <div className="card examine-card">
       <div className="examine-stage">
         <Stage key={it.id} item={it} view={view} flips={flips} resets={resets} />
-        <div className="examine-hint">{t("examine.hint")}</div>
+        <div className="examine-hint">{t(touchOnly() ? "examine.hintTouch" : "examine.hint")}</div>
         <div className="examine-tools">
           <button className="ghost" onClick={() => setFlips((n) => n + 1)}>
             {t("examine.flip")}

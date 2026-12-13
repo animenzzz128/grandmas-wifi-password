@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ACESFilmicToneMapping, AgXToneMapping, PCFShadowMap } from "three";
 import { ADAPT, adapt, medianFps, qualityStep, shouldDraw } from "./adaptive.ts";
 import { t } from "../strings.ts";
-import { useSettings } from "../settings.ts";
+import { touchOnly, useSettings } from "../settings.ts";
 import { useGame } from "../store.ts";
 import { RetroFilter } from "./RetroFilter.tsx";
 import type { PublicScene } from "@gwp/engine";
@@ -22,6 +22,13 @@ const POST_PARAM = PARAMS.get("post");
 /** Resolution by quality (device pixels per CSS pixel), capped by the screen. ?px= pins it (screenshots). */
 const PINNED = PARAMS.has("px") ? Math.min(2, Math.max(0.25, Number(PARAMS.get("px")) || 1)) : null;
 const MAX_DPR = { low: 1, medium: 1.25, high: 2 } as const;
+/**
+ * Phones (12-13, phone review round 0): Low's 1x picture on a 2-3x screen, unsmoothed, broke her face into
+ * stair-steps. They draw up to 1.5x with antialiasing (cheap on phone GPUs) and pay for it with fewer draw calls
+ * (mergeParts) and no shadows; the adaptive resolution still steps down on a slow phone.
+ */
+const PHONE = touchOnly();
+const PHONE_DPR = 1.5;
 
 /** Dev only: the renderer and scene for performance checks from the console (draw calls, frame cost). */
 function DevHooks() {
@@ -138,7 +145,7 @@ function ShadowSwitch({ ready }: { ready: boolean }) {
 export function GameCanvas({ scene }: { scene: PublicScene }) {
   const retro = useSettings((s) => s.retro) && POST_PARAM !== "0";
   const quality = useSettings((s) => s.quality);
-  const max = Math.min(MAX_DPR[quality], typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
+  const max = Math.min(PHONE && quality === "low" ? PHONE_DPR : MAX_DPR[quality], typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
   const [dpr, setDpr] = useState(PINNED ?? max);
   useEffect(() => setDpr(PINNED ?? max), [max]);
   // Behind a close-up card the room stops redrawing (the card has its own small canvas; iteration 49).
@@ -151,7 +158,7 @@ export function GameCanvas({ scene }: { scene: PublicScene }) {
       dpr={dpr}
       shadows
       frameloop="demand"
-      gl={{ antialias: quality !== "low", powerPreference: "high-performance", toneMapping: quality === "low" ? ACESFilmicToneMapping : AgXToneMapping, toneMappingExposure: 1.1 }}
+      gl={{ antialias: quality !== "low" || PHONE, powerPreference: "high-performance", toneMapping: quality === "low" ? ACESFilmicToneMapping : AgXToneMapping, toneMappingExposure: 1.1 }}
       camera={{ fov: 55, near: 0.03, far: 60, position: [3, 1.6, -2.5] }}
     >
       <FrameCap paused={examining} />

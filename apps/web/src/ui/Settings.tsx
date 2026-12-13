@@ -1,6 +1,6 @@
 /** Settings: graphics, look, text size and font, voice, relaxed mode. Saved in this browser. */
 import { useEffect, useState } from "react";
-import { ACTIONS, DEFAULT_KEYS, keyLabel, rebind, useSettings } from "../settings.ts";
+import { ACTIONS, DEFAULT_KEYS, keyLabel, rebind, touchOnly, useSettings } from "../settings.ts";
 import type { Action, Quality, UiLang } from "../settings.ts";
 
 /** Keys the player can move (the walking keys went with first-person walking in iteration 54). */
@@ -47,7 +47,7 @@ export function SettingsCard({ onClose }: { onClose: () => void }) {
     <div className="card settings-card">
       <h3 id="panel-title">{t("settings.title")}</h3>
       <label>
-        {t("settings.sensitivity")} <b>{s.sensitivity.toFixed(1)}×</b>
+        {t(touchOnly() ? "settings.sensitivityTouch" : "settings.sensitivity")} <b>{s.sensitivity.toFixed(1)}×</b>
         <input type="range" min={0.3} max={2.5} step={0.1} value={s.sensitivity} onChange={(e) => s.set({ sensitivity: Number(e.target.value) })} />
       </label>
       <label>
@@ -73,9 +73,12 @@ export function SettingsCard({ onClose }: { onClose: () => void }) {
       <label className="check">
         <input type="checkbox" checked={s.readableFont} onChange={(e) => s.set({ readableFont: e.target.checked })} /> {t("settings.readableFont")}
       </label>
-      <label className="check">
-        <input type="checkbox" checked={s.invertY} onChange={(e) => s.set({ invertY: e.target.checked })} /> {t("settings.invertY")}
-      </label>
+      {/* Mouse and keyboard options only where there is a mouse or keyboard (12-13: phones saw "反转鼠标"). */}
+      {!touchOnly() && (
+        <label className="check">
+          <input type="checkbox" checked={s.invertY} onChange={(e) => s.set({ invertY: e.target.checked })} /> {t("settings.invertY")}
+        </label>
+      )}
       <label>
         {t("settings.voice")}
         <select value={s.voice} onChange={(e) => s.set({ voice: e.target.value as "spoken" | "blips" | "off" })}>
@@ -84,7 +87,7 @@ export function SettingsCard({ onClose }: { onClose: () => void }) {
           <option value="off">{t("settings.voice.off")}</option>
         </select>
       </label>
-      <p className="hint">{t("settings.micHint")}</p>
+      <p className="hint">{t(touchOnly() ? "settings.micHintTouch" : "settings.micHint")}</p>
       <label className="check">
         <input type="checkbox" checked={s.typeOut} onChange={(e) => s.set({ typeOut: e.target.checked })} /> {t("settings.typeOut")}
       </label>
@@ -103,7 +106,7 @@ export function SettingsCard({ onClose }: { onClose: () => void }) {
       <label className="check">
         <input type="checkbox" checked={s.highContrast} onChange={(e) => s.set({ highContrast: e.target.checked })} /> {t("settings.highContrast")}
       </label>
-      <KeyBindings />
+      {!touchOnly() && <KeyBindings />}
       <label className="check">
         <input type="checkbox" checked={s.retro} onChange={(e) => s.set({ retro: e.target.checked })} /> {t("settings.retro")}
       </label>

@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { SettingsCard } from "./ui/Settings.tsx";
-import { applyTextSettings, useSettings } from "./settings.ts";
+import { applyTextSettings, touchOnly, useSettings } from "./settings.ts";
 import { useGame } from "./store.ts";
 import { switchLang, t, uiLang } from "./strings.ts";
 import { fullestMemoir } from "./memoir.ts";
@@ -115,7 +115,7 @@ function HowToPlay({ onClose, onGuided }: { onClose: () => void; onGuided: () =>
         <li>{t("howto.4")}</li>
         <li>{t("howto.5")}</li>
       </ol>
-      <p className="hint">{t("howto.keys")}</p>
+      <p className="hint">{t(touchOnly() ? "howto.touch" : "howto.keys")}</p>
       <div className="title-buttons">
         <button autoFocus onClick={onGuided}>
           {t("howto.guided")}
@@ -227,6 +227,14 @@ export function App() {
   }, []);
   return (
     <>
+      {/* A still of her room until the 3D one has downloaded (12-13, phones: no empty half-screen), and on a phone
+          held sideways, a deliberate "turn it upright" card (the room and chat are laid out for portrait). */}
+      <div className="poster" aria-hidden="true" />
+      <div className="rotate-card" role="alert">
+        <div className="rotate-icon" aria-hidden="true">📱</div>
+        <h2>{t("rotate.title")}</h2>
+        <p>{t("rotate.body")}</p>
+      </div>
       {scene && (
         <GameErrorBoundary>
           <Suspense fallback={run ? <div className="title-screen"><p className="tagline">{t("loading.door")}</p></div> : null}>

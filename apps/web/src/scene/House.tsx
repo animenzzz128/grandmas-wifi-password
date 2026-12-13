@@ -17,6 +17,7 @@ import type { PublicScene } from "@gwp/engine";
 import { useGame } from "../store.ts";
 import { useSettings } from "../settings.ts";
 import { OBJECT_SPACE, TIME, highlightMaterial, materialFor, sparkleMaterial } from "./materials.ts";
+import { mergeParts } from "./mergeParts.ts";
 import { Art, HITBOX_LAYER } from "./Room.tsx";
 import { BODY_URL, HAIR_URL } from "./body.ts";
 import { PHOTO_IDS, cardCanvas, isSign, photoCanvas, signCanvas } from "./photos.ts";
@@ -58,6 +59,25 @@ function slim(g: BufferGeometry): BufferGeometry {
 function prepare(source: Object3D, linked: Set<string>) {
   const root = source.clone(true);
   root.updateMatrixWorld(true);
+  // The tappable objects stay separate from the merged room, but each is many small parts (the TV 35, the phone 21):
+  // merge each one's parts by material, keeping its moving bits apart (12-13: phones, fewer draw calls).
+  const props: Object3D[] = [];
+  root.traverse((o) => {
+    if (linked.has(o.name)) props.push(o);
+  });
+  for (const prop of props) {
+    const moving: Object3D[] = [];
+    prop.traverse((c) => {
+      if (ANIMATED.test(c.name)) moving.push(c);
+    });
+    mergeParts(prop, {
+      anchors: moving,
+      skip: (_, src) => {
+        const key = keyOf(src);
+        return key === "photo_print" || OBJECT_SPACE.has(key) || Boolean((materialFor(src.name) as { transparent?: boolean } | null)?.transparent);
+      },
+    });
+  }
   const boxes = new Map<string, Box3>();
   const meshes = new Map<string, Mesh[]>();
   const keep = new Set<Object3D>();

@@ -3,9 +3,10 @@
  * Nunito for text, Caveat for handwriting; the title over the live room; view tabs; topic cards; phone layout.
  * Loaded after styles.css, so these rules win where they overlap.
  */
-@font-face { font-family: "Nunito"; src: url("/fonts/Nunito.ttf") format("truetype"); font-weight: 200 1000; font-display: swap; }
-@font-face { font-family: "Fraunces"; src: url("/fonts/Fraunces.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Caveat"; src: url("/fonts/Caveat.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+/* Latin only (12-13): a Chinese page fetches a font only for the Latin letters that use it (Caveat: never). */
+@font-face { font-family: "Nunito"; src: url("/fonts/Nunito.ttf") format("truetype"); font-weight: 200 1000; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fraunces"; src: url("/fonts/Fraunces.ttf") format("truetype"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Caveat"; src: url("/fonts/Caveat.ttf") format("truetype"); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
   --paper: #f8f0e1;
@@ -248,3 +249,69 @@ html, body, #root { background: radial-gradient(ellipse at 60% 40%, #3a2618, #12
 .hud .things-here .things-toggle { background: rgba(30, 20, 12, 0.6); color: #fff8ea; text-decoration: none; box-shadow: none; }
 .big-text .top-right .sticky.pinned { display: none; } /* large text: the note is one tap away (Note), not over the tabs (review 3, F4) */
 .title-column .memoir-line { margin: -4px 0 0; font-size: 0.95em; opacity: 0.85; }
+
+/* ---------------------------------------------------------------- phones (12-13, phone review round 1) */
+/* A still of her room behind the title until the 3D room has downloaded; it fades when the room is ready. */
+.poster { position: fixed; inset: 0; z-index: 2; background: #120c08 url("/poster/nainai-tall.jpg") center 30% / cover no-repeat; transition: opacity 0.6s ease, visibility 0s linear 0.6s; pointer-events: none; }
+html[data-grandma="rosie"] .poster { background-image: url("/poster/rosie-tall.jpg"); }
+@media (min-aspect-ratio: 1/1) {
+  .poster { background-image: url("/poster/nainai-wide.jpg"); background-position: center; }
+  html[data-grandma="rosie"] .poster { background-image: url("/poster/rosie-wide.jpg"); }
+}
+html[data-room="ready"] .poster { opacity: 0; visibility: hidden; }
+/* On a phone the title keeps her close-up still (the live room behind it shows her small and far): the 3D room
+   takes over when the visit starts. */
+@media (pointer: coarse) { html[data-room="ready"]:not([data-playing]) .poster { opacity: 1; visibility: visible; transition: none; } }
+.title-screen.over-room { z-index: 4; }
+/* The loading pill: high on the title screen (its buttons are at the bottom), in the middle once a visit started. */
+.house-loading { z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 16px; white-space: nowrap; }
+.house-loading.playing { top: 46%; }
+.loading-bar { display: block; width: 160px; height: 4px; border-radius: 2px; background: rgba(42, 29, 16, 0.2); overflow: hidden; }
+.loading-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+
+/* Big enough to hit with a thumb (44 px), and the 📌 beside her lines shows without a mouse hovering. */
+@media (pointer: coarse) {
+  .top-buttons button, .view-tabs button, .settings-gear, .top-buttons .gear { min-height: 44px; min-width: 44px; }
+  .top-buttons button { font-size: 14px; }
+  .view-tabs button { font-size: 15px; }
+  .panel-wrap .card button.link, .card .actions button { min-height: 44px; }
+  .chat-log .pin-line { opacity: 0.85; min-width: 44px; min-height: 40px; display: flex; align-items: flex-start; justify-content: flex-end; }
+  /* On a phone she is tapped in the room itself: no "nearby things" toggle taking a row over her head. */
+  .things-here { display: none; }
+  /* Typing with the keyboard up: the log stays short, so her face stays in view above it. */
+  .dialog:hover .chat-log { max-height: calc(19vh / var(--text-scale, 1)); } /* a tap leaves :hover stuck on phones */
+  .dialog:focus-within .chat-log { max-height: calc(14vh / var(--text-scale, 1)); }
+  .topic { min-height: 44px; font-size: 14px; }
+}
+/* An upright phone: the small cards (note, notebook, router) sit at the bottom, over the chat, so her face stays
+   in view above them (12-13, phone review). */
+@media (pointer: coarse) and (orientation: portrait) {
+  .hud .panel-wrap.panel-note, .hud .panel-wrap.panel-router, .hud .panel-wrap.panel-notebook { align-items: flex-end; padding: 8px 6px 6px; background: rgba(0, 0, 0, 0.12); }
+  .hud .panel-wrap.panel-note > .card, .hud .panel-wrap.panel-router > .card, .hud .panel-wrap.panel-notebook > .card { width: 100%; max-width: none; box-sizing: border-box; }
+  .notebook-card .hint { font-size: 14px; color: #5a4636; opacity: 1; }
+  .hint { font-size: 14px; opacity: 0.92; }
+  .examine-hint { font-size: 13px; opacity: 0.92; }
+  /* the chat shows more of her answer while the keyboard is closed; short again while typing (rule above) */
+  .dialog .chat-log { max-height: calc(19vh / var(--text-scale, 1)); }
+  .router-card .slots { flex-direction: column; align-items: stretch; }
+  .router-card .slot input { width: 100%; letter-spacing: normal; }
+  .tutorial-actions button { min-height: 44px; padding: 0 14px; }
+  .router-card button:disabled { opacity: 0.75; color: #fff4e6; }
+}
+/* A narrow phone: tall buttons, but slimmer ones, so the tea cup and its number still fit beside them. */
+@media (pointer: coarse) and (max-width: 480px) {
+  .top-buttons { gap: 4px; }
+  .top-buttons button { padding: 0 9px; font-size: 13.5px; }
+  .tea-bar { width: 36px; }
+}
+
+/* A phone on its side: the room and the chat are laid out for portrait, so ask to turn it (not on computers). */
+.rotate-card { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .rotate-card { display: flex; position: fixed; inset: 0; z-index: 50; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #fbf3e4; background: radial-gradient(ellipse at 50% 40%, #3a2618, #120c08 75%); }
+  .rotate-card h2 { margin: 0; font-size: 24px; color: #ffe7b8; }
+  .rotate-card p { margin: 0; max-width: 420px; font-size: 16px; line-height: 1.6; opacity: 0.9; }
+  .rotate-icon { font-size: 44px; animation: rotate-hint 2.4s ease-in-out infinite; }
+}
+@keyframes rotate-hint { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate-icon { animation: none; } }

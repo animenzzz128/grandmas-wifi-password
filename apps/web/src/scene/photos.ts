@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import {
+  SphereGeometry,
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
@@ -323,12 +324,25 @@ function rosebush(r: number) {
 function braids(her: Group, color: string, height: number) {
   const braid = mat(color);
   const k = height / 1.6;
+  // Two plaits brought forward over the shoulders: a tapered rope with a few bands to read as plaited, a tie at the end.
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 14; i++) {
-      const knot = new Mesh(new IcosahedronGeometry((0.02 - i * 0.0006) * k, 1), braid);
-      knot.position.set(side * (0.08 + Math.min(i, 3) * 0.006) * k, (1.5 - i * 0.033) * k, (0.02 + Math.min(i, 5) * 0.018) * k);
-      her.add(knot);
+    const top = new Vector3(side * 0.09 * k, 1.5 * k, 0.02 * k);
+    const bottom = new Vector3(side * 0.11 * k, 1.1 * k, 0.17 * k); // over the jacket, not through it
+    const len = top.distanceTo(bottom);
+    const rope = new Mesh(new CylinderGeometry(0.018 * k, 0.009 * k, len, 10), braid);
+    rope.position.copy(top).add(bottom).multiplyScalar(0.5);
+    rope.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), top.clone().sub(bottom).normalize());
+    her.add(rope);
+    for (let i = 1; i < 7; i++) {
+      const p = top.clone().lerp(bottom, i / 7);
+      const band = new Mesh(new SphereGeometry((0.019 - i * 0.0013) * k, 10, 6), braid);
+      band.scale.set(1, 0.55, 1);
+      band.position.copy(p);
+      her.add(band);
     }
+    const tie = new Mesh(new SphereGeometry(0.008 * k, 8, 6), mat("#c23a30", 0.6));
+    tie.position.copy(bottom);
+    her.add(tie);
   }
 }
 
@@ -535,20 +549,23 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     const her = buildPerson(body, hair, {
       outfit: { top: "#e9e4da", bottom: "#3b3f46", legs: "#3b3f46", shoes: "#1c1c1c" },
       hair: "#17120e",
-      height: 1.6,
-      hold: true,
+      height: 1.6, toon: true,
+      loose: true,
     });
     her.position.set(-0.3, 0, -0.6);
     her.rotation.y = 0.15;
     braids(her, "#17120e", 1.6);
-    const flower = new Mesh(new IcosahedronGeometry(0.035, 0), mat("#d23a32", 0.6));
-    flower.position.set(0.12, 1.32, 0.15);
+    // a big red paper flower on her chest (it reads as a bright blot in black and white)
+    const chest = boneAt(her, "spine_03");
+    const flower = rosette(0.06);
+    flower.position.set(chest.x + 0.09, chest.y + 0.05, chest.z + 0.13);
     her.add(flower);
     const him = buildPerson(body, hair, {
       outfit: { top: "#4a4f57", bottom: "#4a4f57", legs: "#4a4f57", shoes: "#141414" },
       hair: "#120e0b",
-      height: 1.74,
+      height: 1.74, toon: true,
       man: true,
+      tunic: true,
       jacket: "#4a4f57",
     });
     him.position.set(0.32, 0, -0.65);
@@ -559,7 +576,7 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     return s;
   },
 
-  // 外公 on the roof by his pigeon loft, holding up a white pigeon, with the lane's tiled roofs behind.
+  // 爷爷 on the roof by his pigeon loft, holding up a white pigeon, with the lane's tiled roofs behind.
   pigeon({ body, hair }) {
     const s = setOf("#c8d6df", 38);
     const tiles = mat("#5d5a58");
@@ -572,8 +589,9 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     const him = buildPerson(body, hair, {
       outfit: { top: "#7d8a92", bottom: "#3f4650", legs: "#3f4650", shoes: "#1a1a1a" },
       hair: "#1c1813",
-      height: 1.74,
+      height: 1.74, toon: true,
       man: true,
+      tunic: true,
     });
     him.position.set(0.35, 0, -0.5);
     him.rotation.y = -0.35;
@@ -765,16 +783,17 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     hat.rotation.set(0.25, 0, -0.2);
     hat.position.set(1.05, -0.16, -2.4);
     s.scene.add(hat);
-    const her = buildPerson(body, hair, { outfit: { top: "#e9e4da", bottom: "#3b3f46", legs: "#3b3f46", shoes: "#1c1c1c" }, hair: "#17120e", height: 1.6 });
+    const her = buildPerson(body, hair, { outfit: { top: "#e9e4da", bottom: "#3b3f46", legs: "#3b3f46", shoes: "#1c1c1c" }, hair: "#17120e", height: 1.6, toon: true });
     braids(her, "#17120e", 1.6);
     her.position.set(-0.32, 0, -0.35);
     her.rotation.y = 0.2;
     const him = buildPerson(body, hair, {
       outfit: { top: "#4a4f57", bottom: "#4a4f57", legs: "#4a4f57", shoes: "#141414" },
       hair: "#120e0b",
-      height: 1.74,
+      height: 1.74, toon: true,
       man: true,
       bald: true,
+      tunic: true,
       jacket: "#4a4f57",
     });
     him.position.set(0.3, 0, -0.4);
@@ -877,10 +896,10 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     bike.add(badge);
     bike.position.set(0, 0, -0.1);
     s.scene.add(bike, blob(0.7, 0, 0.004, -0.1));
-    const him = buildPerson(body, hair, { outfit: { top: "#6f7d86", bottom: "#3a4048", legs: "#3a4048", shoes: "#151515" }, hair: "#16120e", height: 1.74, man: true });
+    const him = buildPerson(body, hair, { outfit: { top: "#6f7d86", bottom: "#3a4048", legs: "#3a4048", shoes: "#151515" }, hair: "#16120e", height: 1.74, toon: true, man: true, tunic: true });
     him.position.set(0.15, 0, -0.62);
     him.rotation.y = -0.1;
-    const girl = buildPerson(body, hair, { outfit: { top: "#c4473d", bottom: "#2f3a58", legs: "#2f3a58", shoes: "#1a1a1a" }, hair: "#120e0b", height: 0.95, child: true });
+    const girl = buildPerson(body, hair, { outfit: { top: "#c4473d", bottom: "#2f3a58", legs: "#2f3a58", shoes: "#1a1a1a" }, hair: "#120e0b", height: 0.95, toon: true, child: true });
     const pelvis = boneAt(girl, "pelvis");
     const head = boneAt(girl, "Head");
     const tie = mat("#120e0b");
@@ -914,8 +933,9 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     const him = buildPerson(body, hair, {
       outfit: { top: "#3e4a5c", bottom: "#3e4a5c", legs: "#3e4a5c", shoes: "#141414" },
       hair: "#8e8b86",
-      height: 1.72,
+      height: 1.72, toon: true,
       man: true,
+      tunic: true,
       age: 0.7,
       jacket: "#3e4a5c",
     });
@@ -956,10 +976,10 @@ const SETS: Record<RenderedId, (m: Models) => PhotoSet> = {
     s.scene.add(box(2.0, 0.12, 0.9, "#cfcac0", 0, 2.25, -1.75)); // its little concrete roof
     for (let i = 0; i < 2; i++) s.scene.add(box(2.4 - i * 0.3, 0.14, 0.4, "#b5b0a6", 0, 0.07 + i * 0.14, -1.45 - i * 0.3));
     const people = [
-      buildPerson(body, hair, { outfit: { top: "#4d5866", bottom: "#353b44", legs: "#353b44", shoes: "#151515" }, hair: "#3b3733", height: 1.74, man: true, age: 0.35 }),
-      buildPerson(body, hair, { outfit: { top: "#7c5a74", bottom: "#3a3a44", legs: "#3a3a44", shoes: "#1a1a1a" }, hair: "#1d1915", height: 1.58, age: 0.35 }),
-      buildPerson(body, hair, { outfit: { top: "#d25a55", bottom: "#33425e", legs: "#33425e", shoes: "#f1ede6" }, hair: "#120e0b", height: 1.62 }),
-      buildPerson(body, hair, { outfit: { top: "#3f6a9a", bottom: "#2b2f36", legs: "#2b2f36", shoes: "#f1ede6" }, hair: "#120e0b", height: 1.75, man: true }),
+      buildPerson(body, hair, { outfit: { top: "#4d5866", bottom: "#353b44", legs: "#353b44", shoes: "#151515" }, hair: "#3b3733", height: 1.74, toon: true, man: true, tunic: true, age: 0.35 }),
+      buildPerson(body, hair, { outfit: { top: "#7c5a74", bottom: "#3a3a44", legs: "#3a3a44", shoes: "#1a1a1a" }, hair: "#1d1915", height: 1.58, toon: true, age: 0.35 }),
+      buildPerson(body, hair, { outfit: { top: "#d25a55", bottom: "#33425e", legs: "#33425e", shoes: "#f1ede6" }, hair: "#120e0b", height: 1.62, toon: true }),
+      buildPerson(body, hair, { outfit: { top: "#3f6a9a", bottom: "#2b2f36", legs: "#2b2f36", shoes: "#f1ede6" }, hair: "#120e0b", height: 1.75, toon: true, man: true }),
     ];
     const xs = [-0.32, 0.18, -0.85, 0.72];
     people.forEach((p, i) => {

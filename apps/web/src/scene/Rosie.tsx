@@ -11,6 +11,7 @@ import type { Mesh, Object3D } from "three";
 import { useGame } from "../store.ts";
 import { useSettings } from "../settings.ts";
 import { materialFor } from "./materials.ts";
+import { mergeParts } from "./mergeParts.ts";
 
 const URL = "/models/house/grandma.glb";
 /** 奶奶: the same rig dressed in her own clothes (art/blender/grandma.py --style nainai, docs/17). */
@@ -91,6 +92,9 @@ export function Rosie({ seat }: { seat: Object3D | null }) {
       neck.scale.set(1.55, 1.15, 1.45);
       neck.position.y -= 0.02;
     }
+    // ~150 parts drawn one by one cost phones dearly (12-13): merge the parts that move together, per material.
+    const anchors = PARTS.map((p) => m.getObjectByName(p)).filter((o): o is Object3D => Boolean(o));
+    mergeParts(m, { anchors, skip: (_, mat) => (mat as { transparent?: boolean }).transparent === true });
     return m;
   }, [gltf]);
   const parts = useMemo(() => {
@@ -287,6 +291,9 @@ export function Rosie({ seat }: { seat: Object3D | null }) {
   return (
     <group position={place.p} quaternion={place.q}>
       <primitive object={model} />
+      {/* A soft warm fill in front of her face (12-13, phone review): 奶奶's floor lamp stands right at her side, and
+          on its own it split her face into a lit and a dark half down the middle. */}
+      <pointLight position={[0.12, 1.22, 0.9]} color="#ffe6cc" intensity={4.6} distance={2.4} decay={2} />
       {cup && createPortal(<Steam on={teaFrac > 0.01 && !asleep} />, cup)}
       {/* On her head, not the chair: placed by the chair they sat above the frame in her close view (iteration 56). */}
       {parts.Head &&
