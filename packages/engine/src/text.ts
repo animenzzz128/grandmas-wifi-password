@@ -70,9 +70,10 @@ const SYNONYMS: Record<string, string[]> = {
   winter: ["snow", "snowstorm"],
   // Chinese (two-character pieces, as hanTokens makes them).
   外公: ["老伴", "姥爷"],
+  爷爷: ["老伴", "老头子"],
   姥爷: ["外公", "老伴"],
-  老伴: ["外公"],
-  老头: ["外公", "老伴"],
+  老伴: ["外公", "爷爷"],
+  老头: ["外公", "爷爷", "老伴"],
   结婚: ["婚礼", "出嫁", "嫁给"],
   婚礼: ["结婚"],
   出嫁: ["结婚"],

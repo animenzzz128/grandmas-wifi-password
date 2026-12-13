@@ -3,10 +3,10 @@
  * and returns a RunView; this store only mirrors it and tracks UI state (panels, focus, pointer lock).
  */
 import { create } from "zustand";
-import { remember } from "./memoir.ts";
+import { remember, speaksLang } from "./memoir.ts";
 import type { DailyInfo, HealthResponse, PublicScene, RunView } from "@gwp/engine";
 import { api } from "./api.ts";
-import { hasString, t } from "./strings.ts";
+import { grandmaFor, hasString, t, uiLang } from "./strings.ts";
 import { addPin, costWhy, extractNotes } from "./notebook.ts";
 import { useSettings } from "./settings.ts";
 import { firstTime, markVisited } from "./firsts.ts";
@@ -255,7 +255,7 @@ export const useGame = create<GameState>((set, get) => {
         () => set({ notes: [] }),
       );
       // The room shows behind the title screen, so fetch it now.
-      void api.scene("rosie-living-room").then(
+      void api.scene(`${grandmaFor(uiLang)}-living-room`).then(
         (scene) => set((s) => (s.scene ? {} : { scene })),
         () => undefined,
       );
@@ -268,7 +268,8 @@ export const useGame = create<GameState>((set, get) => {
       const saved = storage.getItem(RUN_KEY);
       if (saved)
         void api.resume(saved).then(
-          (r) => set({ resumable: { runId: saved, note: r.run.note.text, questions: r.run.questionCount } }),
+          // Only a visit to this language's Grandma: switching to Chinese doesn't offer Rosie's visit, and back.
+          (r) => speaksLang(r.run.grandma.name, uiLang) && set({ resumable: { runId: saved, note: r.run.note.text, questions: r.run.questionCount } }),
           () => storage.setItem(RUN_KEY, ""),
         );
       try {
@@ -330,7 +331,7 @@ export const useGame = create<GameState>((set, get) => {
       if (!run || !obj) return;
       if (get().busy) return get().showHint(t("talk.wait"));
       set({ panel: null, view: "grandma" });
-      push({ who: "player", text: `[shows the ${obj.label}]` });
+      push({ who: "player", text: t("show.logLine", { item: obj.label }) });
       set({ lastTopic: null });
       const res = await act(() => api.show(run.runId, obj.id));
       if (!res) {

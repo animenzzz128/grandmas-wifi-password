@@ -112,12 +112,15 @@ export function defaultQuality(): Quality {
 /** Bump when defaultQuality changes, so saves still on automatic quality are re-checked once. */
 const QUALITY_RULES = 2;
 
+/** Bump to re-check saved voice choices once (see load). */
+const VOICE_RULES = 1;
+
 const KEY = "gwp-settings";
-const DEFAULTS: Settings & { qualityRules?: number } = { qualityRules: QUALITY_RULES, sensitivity: 1, fov: 70, invertY: false, relaxed: false, retro: false, voice: typeof window !== "undefined" && "speechSynthesis" in window ? "spoken" : "blips", textScale: 1, readableFont: false, roomSound: true, typeOut: true, musicVolume: 0.35, sfxVolume: 1, voiceVolume: 1, keys: DEFAULT_KEYS, cameraAssist: true, highContrast: false, quality: defaultQuality(), calmCamera: false, autoQuality: true, lang: "en" };
+const DEFAULTS: Settings & { qualityRules?: number; voiceRules?: number } = { qualityRules: QUALITY_RULES, voiceRules: VOICE_RULES, sensitivity: 1, fov: 70, invertY: false, relaxed: false, retro: false, voice: typeof window !== "undefined" && "speechSynthesis" in window ? "spoken" : "blips", textScale: 1, readableFont: false, roomSound: true, typeOut: true, musicVolume: 0.35, sfxVolume: 1, voiceVolume: 1, keys: DEFAULT_KEYS, cameraAssist: true, highContrast: false, quality: defaultQuality(), calmCamera: false, autoQuality: true, lang: "en" };
 
 function load(): Settings {
   try {
-    const saved = JSON.parse(storage.getItem(KEY) ?? "{}") as Partial<Settings> & { qualityRules?: number };
+    const saved = JSON.parse(storage.getItem(KEY) ?? "{}") as Partial<Settings> & { qualityRules?: number; voiceRules?: number };
     // Saved under older rules and still automatic: start again from this device's default (iteration 56).
     if (saved.qualityRules !== QUALITY_RULES && saved.autoQuality !== false) {
       delete saved.quality;
@@ -128,7 +131,14 @@ function load(): Settings {
     if (saved.keys?.notebook === "Tab") saved.keys = { ...saved.keys, notebook: DEFAULT_KEYS.notebook };
     const fromUrl = typeof location !== "undefined" ? langFromUrl(location.search) : undefined;
     const lang = fromUrl ?? (UI_LANGS.includes(saved.lang as UiLang) ? saved.lang : DEFAULTS.lang);
-    return { ...DEFAULTS, ...saved, lang: lang!, keys: { ...DEFAULT_KEYS, ...(saved.keys ?? {}) } };
+    // 12-12 the Chinese page briefly defaulted to babble, and any settings change saved it. Those saves go back to
+    // the default once: her recorded voice (docs/17).
+    if (saved.voiceRules !== VOICE_RULES) {
+      if (saved.voice === "blips" && lang === "zh-CN") delete saved.voice;
+      saved.voiceRules = VOICE_RULES;
+    }
+    const voice = saved.voice ?? DEFAULTS.voice;
+    return { ...DEFAULTS, ...saved, voice, lang: lang!, keys: { ...DEFAULT_KEYS, ...(saved.keys ?? {}) } };
   } catch {
     return DEFAULTS;
   }

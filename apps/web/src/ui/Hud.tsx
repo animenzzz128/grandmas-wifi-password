@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGame, partsLine } from "../store.ts";
 import { api } from "../api.ts";
-import { t } from "../strings.ts";
-import { babble, chime, duckMusic, snore, startClock, startMusic, startWind, stopClock, stopMusic, toggleMute } from "../audio.ts";
+import { t, uiLang } from "../strings.ts";
+import { babble, chime, selectGrains, duckMusic, snore, startClock, startMusic, startWind, stopClock, stopMusic, toggleMute } from "../audio.ts";
 import { canListen, listen, speak, stopSpeaking } from "../voice.ts";
 import { useSettings } from "../settings.ts";
 import { SettingsCard } from "./Settings.tsx";
@@ -47,7 +47,7 @@ function Teacup() {
 function ModeBadge() {
   const health = useGame((s) => s.health);
   if (!health || !import.meta.env.DEV) return null;
-  return <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: health.model ?? "" })}</div>;
+  return <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: (uiLang === "zh-CN" && health.modelZh) || health.model || "" })}</div>;
 }
 
 function PinnedNote() {
@@ -243,6 +243,10 @@ function AudioDirector() {
   const notes = useGame((s) => s.notebook.length);
   const status = useGame((s) => s.run?.status);
   const attempts = useGame((s) => s.run?.attemptsLeft ?? 0);
+  const blipTimer = useRef(0);
+  // 奶奶 babbles in her own syllables (audio.ts); Rosie in plain blips.
+  const herLang = useGame((s) => s.run?.lang);
+  useEffect(() => void selectGrains(herLang?.startsWith("zh") ? "nainai" : null), [herLang]);
   // Starts at 0 so the greeting (already in the log when the HUD mounts) is voiced too.
   const prev = useRef({ seq: 0, notes, status, attempts });
   useEffect(() => {
@@ -255,7 +259,15 @@ function AudioDirector() {
         const mood = fresh[0]!.mood;
         const mode = useSettings.getState().voice;
         if (mode === "spoken") speak(fresh.map((l) => l.text), mood);
-        else if (mode === "blips") babble(text, mood);
+        else if (mode === "blips") {
+          // Her mouth moves while the syllables play (Grandma.tsx reads grandmaSpeaking).
+          const secs = babble(text, mood);
+          if (secs > 0) {
+            useGame.setState({ grandmaSpeaking: true });
+            window.clearTimeout(blipTimer.current);
+            blipTimer.current = window.setTimeout(() => useGame.setState({ grandmaSpeaking: false }), secs * 1000);
+          }
+        }
       }
     }
     if (notes > p.notes) chime("note");

@@ -1,0 +1,870 @@
+{
+  "id": "nainai-living-room",
+  "world_id": "nainai",
+  "room": {
+    "width": 8,
+    "depth": 6,
+    "height": 2.6,
+    "wall_color": "#c9b38f",
+    "floor_color": "#6b4a2f",
+    "ceiling_color": "#e8dcc4",
+    "fog_color": "#2a2018"
+  },
+  "spawn": {
+    "position": [
+      1.4,
+      1.6,
+      1.3
+    ],
+    "yaw": 0.89
+  },
+  "model": "/models/house/room_nainai.glb",
+  "views": [
+    {
+      "id": "room",
+      "label": "客厅",
+      "pos": [
+        2.9,
+        1.62,
+        2.55
+      ],
+      "look": [
+        -0.6,
+        0.9,
+        -0.9
+      ],
+      "fov": 58
+    },
+    {
+      "id": "grandma",
+      "label": "奶奶",
+      "pos": [
+        -1.25,
+        1.18,
+        -0.55
+      ],
+      "look": [
+        -2.72,
+        0.95,
+        -1.86
+      ],
+      "fov": 40
+    },
+    {
+      "id": "table",
+      "label": "茶几",
+      "pos": [
+        0.95,
+        1.6,
+        0.75
+      ],
+      "look": [
+        0.1,
+        0.8,
+        -0.2
+      ],
+      "fov": 48
+    },
+    {
+      "id": "sideboard",
+      "label": "柜子",
+      "pos": [
+        -0.95,
+        1.55,
+        -0.35
+      ],
+      "look": [
+        -1.0,
+        1.45,
+        -2.95
+      ],
+      "fov": 60
+    },
+    {
+      "id": "tv",
+      "label": "电视角",
+      "pos": [
+        1.75,
+        1.35,
+        -0.35
+      ],
+      "look": [
+        3.75,
+        0.95,
+        -0.35
+      ],
+      "fov": 60
+    },
+    {
+      "id": "hall",
+      "label": "门口",
+      "pos": [
+        0.55,
+        1.6,
+        -0.1
+      ],
+      "look": [
+        0.75,
+        0.95,
+        2.95
+      ],
+      "fov": 62
+    },
+    {
+      "id": "kitchen",
+      "label": "厨房",
+      "pos": [
+        -3.2,
+        1.55,
+        2
+      ],
+      "look": [
+        -5.6,
+        0.95,
+        0.9
+      ],
+      "fov": 62
+    }
+  ],
+  "photos": {
+    "PROP_wedding_photo": "wedding_cn",
+    "PROP_family_frames": "blackcat",
+    "WallFrameA": "pigeon",
+    "WallFrameB": "blackcat",
+    "WallFrameC": "wedding_cn",
+    "WallFrameD": "pigeon",
+    "PROP_ribbon": "award_cn",
+    "DoorFu": "fu",
+    "WallCalendar": "calendar_cn",
+    "KitchenCalendar": "calendar_cn",
+    "PlateFace": "hk1997"
+  },
+  "weather": "clear",
+  "props": [
+    {
+      "id": "rug",
+      "node": "Rug",
+      "shape": "box",
+      "size": [
+        3.2,
+        0.02,
+        2.2
+      ],
+      "position": [
+        -0.4,
+        0.01,
+        -1
+      ],
+      "color": "#8c3b3b",
+      "collide": false
+    },
+    {
+      "id": "armchair",
+      "node": "Armchair",
+      "shape": "box",
+      "size": [
+        1,
+        0.45,
+        0.9
+      ],
+      "position": [
+        -2.6,
+        0.225,
+        -1.9
+      ],
+      "color": "#7a5c8a"
+    },
+    {
+      "id": "armchair_back",
+      "node": "ArmchairBack",
+      "shape": "box",
+      "size": [
+        1,
+        1.15,
+        0.22
+      ],
+      "position": [
+        -2.6,
+        0.575,
+        -2.4
+      ],
+      "color": "#6a4c7a"
+    },
+    {
+      "id": "armchair_arm_l",
+      "node": "ArmchairArmL",
+      "shape": "box",
+      "size": [
+        0.16,
+        0.7,
+        0.9
+      ],
+      "position": [
+        -3.02,
+        0.35,
+        -1.9
+      ],
+      "color": "#6a4c7a"
+    },
+    {
+      "id": "armchair_arm_r",
+      "node": "ArmchairArmR",
+      "shape": "box",
+      "size": [
+        0.16,
+        0.7,
+        0.9
+      ],
+      "position": [
+        -2.18,
+        0.35,
+        -1.9
+      ],
+      "color": "#6a4c7a"
+    },
+    {
+      "id": "sofa",
+      "node": "Sofa",
+      "shape": "box",
+      "size": [
+        2.4,
+        0.8,
+        0.9
+      ],
+      "position": [
+        1.3,
+        0.4,
+        -2.45
+      ],
+      "color": "#5d7a5a"
+    },
+    {
+      "id": "coffee_table",
+      "node": "CoffeeTable",
+      "shape": "box",
+      "size": [
+        1.4,
+        0.45,
+        0.7
+      ],
+      "position": [
+        -0.2,
+        0.225,
+        -1
+      ],
+      "color": "#8a6440"
+    },
+    {
+      "id": "sideboard",
+      "node": "Sideboard",
+      "shape": "box",
+      "size": [
+        1.8,
+        0.9,
+        0.45
+      ],
+      "position": [
+        -0.9,
+        0.45,
+        -2.75
+      ],
+      "color": "#704d30"
+    },
+    {
+      "id": "tv_stand",
+      "node": "TvStand",
+      "shape": "box",
+      "size": [
+        0.6,
+        0.55,
+        1.4
+      ],
+      "position": [
+        3.65,
+        0.275,
+        -0.6
+      ],
+      "color": "#5a3f28"
+    },
+    {
+      "id": "counter",
+      "node": "KitchenCounter",
+      "shape": "box",
+      "size": [
+        0.7,
+        0.9,
+        2.4
+      ],
+      "position": [
+        -3.62,
+        0.45,
+        1.5
+      ],
+      "color": "#d8d2c0"
+    },
+    {
+      "id": "door",
+      "node": "FrontDoor",
+      "shape": "box",
+      "size": [
+        1,
+        2.1,
+        0.06
+      ],
+      "position": [
+        2.8,
+        1.05,
+        2.97
+      ],
+      "color": "#4a3324",
+      "collide": false
+    },
+    {
+      "id": "lamp",
+      "node": "FloorLamp",
+      "shape": "cylinder",
+      "size": [
+        0.3,
+        1.6,
+        0.3
+      ],
+      "position": [
+        -3.3,
+        0.8,
+        -2.6
+      ],
+      "color": "#d9b45a"
+    },
+    {
+      "id": "window",
+      "node": "Window",
+      "shape": "box",
+      "size": [
+        1.6,
+        1,
+        0.04
+      ],
+      "position": [
+        1.3,
+        1.6,
+        -2.98
+      ],
+      "color": "#9cc3d6",
+      "collide": false
+    },
+    {
+      "id": "plant",
+      "node": "Plant",
+      "shape": "cylinder",
+      "size": [
+        0.5,
+        0.9,
+        0.5
+      ],
+      "position": [
+        3.35,
+        0.45,
+        -2.6
+      ],
+      "color": "#4f7a3a"
+    },
+    {
+      "id": "coat_rack",
+      "node": "CoatRack",
+      "shape": "cylinder",
+      "size": [
+        0.45,
+        1.8,
+        0.45
+      ],
+      "position": [
+        3.6,
+        0.9,
+        1.55
+      ],
+      "color": "#5a3f28"
+    },
+    {
+      "id": "doormat",
+      "node": "Doormat",
+      "shape": "box",
+      "size": [
+        1,
+        0.02,
+        0.6
+      ],
+      "position": [
+        2.8,
+        0.01,
+        2.55
+      ],
+      "color": "#8a6a3a",
+      "collide": false
+    },
+    {
+      "id": "wall_frame_large",
+      "node": "WallFrameLarge",
+      "shape": "box",
+      "size": [
+        0.7,
+        0.5,
+        0.05
+      ],
+      "position": [
+        3.97,
+        1.75,
+        -0.6
+      ],
+      "rotation_y": -1.5707963267948966,
+      "color": "#6a4a2a",
+      "collide": false
+    },
+    {
+      "id": "wall_frame_small",
+      "node": "WallFrameSmall",
+      "shape": "box",
+      "size": [
+        0.3,
+        0.3,
+        0.04
+      ],
+      "position": [
+        -1.7,
+        1.7,
+        -2.97
+      ],
+      "color": "#6a4a2a",
+      "collide": false
+    },
+    {
+      "id": "radio",
+      "node": "Radio",
+      "shape": "box",
+      "size": [
+        0.2,
+        0.2,
+        0.32
+      ],
+      "position": [
+        -3.62,
+        1,
+        1.7
+      ],
+      "color": "#7a4a2a",
+      "collide": false
+    },
+    {
+      "id": "table_lamp",
+      "node": "TableLamp",
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.5,
+        0.26
+      ],
+      "position": [
+        -1.68,
+        1.15,
+        -2.78
+      ],
+      "color": "#d9b45a",
+      "collide": false
+    },
+    {
+      "id": "ceiling_lamp",
+      "node": "CeilingLamp",
+      "shape": "box",
+      "size": [
+        0.5,
+        0.25,
+        0.5
+      ],
+      "position": [
+        -0.5,
+        2.475,
+        -0.8
+      ],
+      "color": "#efe6d2",
+      "collide": false
+    }
+  ],
+  "interactables": [
+    {
+      "id": "grandma",
+      "node": "Grandma",
+      "kind": "grandma",
+      "label": "奶奶",
+      "view": "grandma",
+      "shape": "figure",
+      "size": [
+        0.62,
+        1.3,
+        0.7
+      ],
+      "position": [
+        -2.74,
+        0.72,
+        -1.8
+      ],
+      "color": "#b7a2c9"
+    },
+    {
+      "id": "photo_album",
+      "node": "Album",
+      "model": "PROP_album",
+      "kind": "clue",
+      "label": "相册",
+      "view": "table",
+      "shape": "box",
+      "size": [
+        0.395,
+        0.05,
+        0.344
+      ],
+      "position": [
+        -0.02,
+        0.805,
+        -0.26
+      ],
+      "color": "#7b2d26",
+      "collide": false,
+      "inspect_text": "相册第一页是一只黑猫，蹲在缝纫机上，眼睛亮亮的，照片下面没写名字。翻过去，是你爷爷站在屋顶鸽棚前，手里捧着一只白鸽子，笑得合不拢嘴。再往后是西湖边的合影，爷爷光着脑袋，帽子不见了。后面夹着一张满月照，胖乎乎的男娃娃，底下写着'卫东满月，1977年'。还有一张你姑姑小时候的照片，扎着两个小辫，坐在你爷爷自行车的前杠上，车把上的牌子擦得锃亮。再翻一页，你爷爷胸前别着大红花，手腕上一块新手表，底下写着'光荣退休'。最后一张是新楼门口的全家福，底下只写了'搬新家'三个字。",
+      "fact_ids": [
+        "f_meiqiu",
+        "f_meiqiu_sewing",
+        "f_xuehua",
+        "f_pigeons",
+        "f_trip",
+        "f_weidong_born",
+        "f_mom_born",
+        "f_bike",
+        "f_bikefactory",
+        "f_retire",
+        "f_newflat"
+      ]
+    },
+    {
+      "id": "wedding_photo",
+      "node": "WeddingPhotoCN",
+      "model": "PROP_wedding_photo",
+      "kind": "clue",
+      "label": "结婚照",
+      "view": "sideboard",
+      "shape": "box",
+      "size": [
+        0.24,
+        0.301,
+        0.139
+      ],
+      "position": [
+        -1.32,
+        1.189,
+        -2.733
+      ],
+      "color": "#e6e0d0",
+      "collide": false,
+      "inspect_text": "一张黑白结婚照。你爷爷穿着中山装，站得笔直；奶奶梳着两条大辫子，胸前别着一朵红花。背面是你爷爷的钢笔字：'国庆节，四桌喜酒。缝纫机扛回家的第二年。'",
+      "fact_ids": [
+        "f_wedding",
+        "f_sewing",
+        "f_braid",
+        "f_met"
+      ]
+    },
+    {
+      "id": "bowling_trophy",
+      "node": "PigeonTrophy",
+      "model": "PROP_trophy",
+      "kind": "clue",
+      "label": "小铜奖杯",
+      "view": "sideboard",
+      "shape": "cylinder",
+      "size": [
+        0.184,
+        0.253,
+        0.117
+      ],
+      "position": [
+        -0.64,
+        1.166,
+        -2.7
+      ],
+      "color": "#d4af37",
+      "collide": false,
+      "inspect_text": "一个擦得锃亮的小铜奖杯，刻着'信鸽比赛 第一名 鸽主：陈志明'。下面刻日期的那一行，被擦得看不清了。",
+      "fact_ids": [
+        "f_race",
+        "f_trophy",
+        "f_pigeons"
+      ]
+    },
+    {
+      "id": "blue_ribbon",
+      "node": "Certificate",
+      "model": "PROP_ribbon",
+      "kind": "clue",
+      "label": "奖状",
+      "view": "sideboard",
+      "shape": "box",
+      "size": [
+        0.52,
+        0.38,
+        0.025
+      ],
+      "position": [
+        -1.0,
+        1.72,
+        -2.985
+      ],
+      "color": "#2f5fb3",
+      "collide": false,
+      "inspect_text": "一张红底金字的奖状：'授予周玉兰同志先进生产者称号'，落款是国棉二厂。纸边已经发黄了，镜框擦得干干净净。",
+      "fact_ids": [
+        "f_award",
+        "f_factory"
+      ]
+    },
+    {
+      "id": "fishing_rod",
+      "node": "FishingRod",
+      "kind": "clue",
+      "label": "旧钓竿",
+      "view": "hall",
+      "shape": "cylinder",
+      "size": [
+        0.05,
+        1.9,
+        0.05
+      ],
+      "position": [
+        0.95,
+        0.95,
+        2.9
+      ],
+      "color": "#3d5c3d",
+      "collide": false,
+      "rotation_y": 0,
+      "inspect_text": "一根旧钓竿，竿子上夹着一张发黄的厂报剪报：'陈志明师傅和女儿晓红（14岁）在淀山湖钓获二十斤大青鱼'。印日期的那一角被撕掉了。",
+      "fact_ids": [
+        "f_bigfish",
+        "f_fish_hobby",
+        "f_mom_born"
+      ]
+    },
+    {
+      "id": "tv",
+      "node": "TV",
+      "model": "PROP_tv",
+      "kind": "clue",
+      "label": "老电视",
+      "view": "tv",
+      "shape": "box",
+      "size": [
+        0.48,
+        0.852,
+        0.62
+      ],
+      "position": [
+        3.74,
+        0.98,
+        -0.2
+      ],
+      "color": "#3b2a1e",
+      "collide": false,
+      "inspect_text": "一台老电视，屏幕边上落着薄薄一层灰。电视柜上放着一盒邓丽君的磁带，A面第一首的歌名是三个字，只看得清头一个'甜'字，后面两个字被磨花了。",
+      "fact_ids": [
+        "f_tv",
+        "f_colortv",
+        "f_tape",
+        "f_song"
+      ]
+    },
+    {
+      "id": "moon_plate",
+      "node": "HKPlate",
+      "model": "PROP_moon_plate",
+      "kind": "clue",
+      "label": "纪念盘",
+      "view": "tv",
+      "shape": "box",
+      "size": [
+        0.072,
+        0.232,
+        0.224
+      ],
+      "position": [
+        3.707,
+        0.669,
+        -0.78
+      ],
+      "rotation_y": -1.5707963267948966,
+      "color": "#e8e4da",
+      "collide": false,
+      "inspect_text": "一个瓷纪念盘，印着紫荆花，还有一行金字：'香港回归 1997.7.1'。",
+      "fact_ids": [
+        "f_hk",
+        "f_newflat"
+      ]
+    },
+    {
+      "id": "house_number",
+      "node": "HouseNumberSign",
+      "kind": "clue",
+      "label": "旧门牌",
+      "view": "hall",
+      "shape": "box",
+      "size": [
+        0.36,
+        0.16,
+        0.03
+      ],
+      "position": [
+        0.3,
+        1.32,
+        2.98
+      ],
+      "color": "#f2efe6",
+      "collide": false,
+      "sign": "……里",
+      "inspect_text": "墙上挂着一块从老房子拆下来的旧门牌，蓝底白字。前面几个字锈掉了，只看得清最后一个'里'字。",
+      "fact_ids": [
+        "f_yonganli"
+      ]
+    },
+    {
+      "id": "fridge",
+      "node": "Fridge",
+      "model": "Fridge",
+      "kind": "fixture",
+      "label": "冰箱",
+      "view": "kitchen",
+      "shape": "box",
+      "size": [
+        0.6,
+        1.4,
+        0.6
+      ],
+      "position": [
+        -5.3,
+        0.7,
+        0.45
+      ],
+      "rotation_y": 1.5707963267948966,
+      "color": "#e9ecea",
+      "inspect_text": "冰箱门上贴着你爸爸手写的通讯录，'家'那一行被油渍盖住了大半，只露出电话号码的最后三位：721。旁边还贴着一张红烧肉的菜谱，字是奶奶的。"
+    },
+    {
+      "id": "cookie_jar",
+      "node": "CookieJar",
+      "model": "PROP_cookies",
+      "kind": "cookie_jar",
+      "label": "一盘桃酥",
+      "view": "table",
+      "shape": "cylinder",
+      "size": [
+        0.25,
+        0.052,
+        0.25
+      ],
+      "position": [
+        0.37,
+        0.806,
+        -0.06
+      ],
+      "color": "#d98c5f",
+      "collide": false,
+      "fact_ids": [
+        "f_cookie"
+      ]
+    },
+    {
+      "id": "router",
+      "node": "Router",
+      "model": "PROP_router",
+      "kind": "router",
+      "label": "路由器",
+      "view": "hall",
+      "shape": "box",
+      "size": [
+        0.24,
+        0.2,
+        0.133
+      ],
+      "position": [
+        -0.2,
+        0.93,
+        2.76
+      ],
+      "color": "#202020",
+      "collide": false
+    },
+    {
+      "id": "sticky_note",
+      "node": "StickyNote",
+      "model": "PROP_note",
+      "kind": "note",
+      "label": "便条",
+      "view": "hall",
+      "shape": "box",
+      "size": [
+        0.107,
+        0.107,
+        0.02
+      ],
+      "position": [
+        -0.32,
+        0.9,
+        2.87
+      ],
+      "color": "#f7e463",
+      "collide": false
+    },
+    {
+      "id": "reading_glasses",
+      "node": "ReadingGlasses",
+      "model": "PROP_glasses",
+      "kind": "glasses",
+      "label": "老花镜",
+      "view": "table",
+      "shape": "box",
+      "size": [
+        0.168,
+        0.066,
+        0.122
+      ],
+      "position": [
+        0.133,
+        0.813,
+        0.098
+      ],
+      "color": "#b08a3a",
+      "collide": false
+    },
+    {
+      "id": "phone",
+      "node": "Phone",
+      "model": "PROP_phone",
+      "kind": "phone",
+      "label": "红色座机",
+      "view": "hall",
+      "shape": "box",
+      "size": [
+        0.28,
+        0.114,
+        0.264
+      ],
+      "position": [
+        -0.791,
+        0.885,
+        2.76
+      ],
+      "color": "#b02a22",
+      "collide": false,
+      "inspect_text": "一台红色的座机，按键上的数字都磨亮了。机身上贴着一张发黄的号码条，最后四位只看得清头一个：3。",
+      "fact_ids": [
+        "f_phone",
+        "f_phone_number"
+      ]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { facingTurn, stepView, viewCount, viewsFor } from "../src/examine.ts";
 import { develop, flipRows } from "../src/scene/develop.ts";
-import { ALBUM } from "../src/scene/photos.ts";
+import { readFileSync } from "node:fs";
+import { ALBUM, ALBUM_CN } from "../src/scene/photos.ts";
 
 describe("examine views (iteration 49)", () => {
   it("the wedding photo has a front and a back; the album has its pages; others have one view", () => {
@@ -77,5 +78,24 @@ describe("the photo album matches its inspect text", () => {
     expect(ALBUM[1]![0]!.caption).toBe("Cherry St., our first home — moved out summer '64");
     expect(ALBUM[1]![1]!.caption).toBe("Summer '69");
     expect(ALBUM[2]!.some((p) => p.card === "announcement")).toBe(true);
+  });
+});
+
+describe("奶奶's album matches its inspect text (12-12)", () => {
+  const scene = JSON.parse(readFileSync(new URL("../../../data/scenes/nainai-living-room.json", import.meta.url), "utf8")) as {
+    interactables: { id: string; node: string; inspect_text: string }[];
+  };
+  const album = scene.interactables.find((i) => i.id === "photo_album")!;
+
+  it("opens to as many spreads as it has", () => {
+    expect(viewCount(album.node)).toBe(ALBUM_CN.length);
+  });
+
+  it("every caption on its pages is written in the inspect text, and the order follows it", () => {
+    const captions = ALBUM_CN.flat().flatMap((p) => (p.caption ? [p.caption] : []));
+    expect(captions.length).toBeGreaterThan(0);
+    const at = captions.map((c) => album.inspect_text.indexOf(c));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });

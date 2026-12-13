@@ -10,8 +10,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, SRGBColorSpace, Vector3 } from "three";
-import type { Material, Object3D, PointLight } from "three";
+import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, SRGBColorSpace, Vector3 } from "three";
+import type { Material, Matrix4, Object3D, PointLight } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { PublicScene } from "@gwp/engine";
 import { useGame } from "../store.ts";
@@ -19,8 +19,8 @@ import { useSettings } from "../settings.ts";
 import { OBJECT_SPACE, TIME, highlightMaterial, materialFor, sparkleMaterial } from "./materials.ts";
 import { Art, HITBOX_LAYER } from "./Room.tsx";
 import { BODY_URL, HAIR_URL } from "./body.ts";
-import { photoCanvas } from "./photos.ts";
-import type { PhotoId } from "./photos.ts";
+import { PHOTO_IDS, cardCanvas, isSign, photoCanvas, signCanvas } from "./photos.ts";
+import type { CardId, PhotoId } from "./photos.ts";
 
 /** Nodes that move, so they stay separate meshes. */
 const ANIMATED = /^(ClockPendulum|ClockHands|RouterLED\d)$/;
@@ -280,14 +280,39 @@ function Extras({ scene }: { scene: PublicScene }) {
   );
 }
 
-/** One object from the room model on its own (the examine card's close-up), turned as it stands in the room. */
-export function RoomNode({ name }: { name: string }) {
-  const gltf = useGLTF("/models/house/room.glb");
+/**
+ * One object from the room model, for the close-up. `back` writes a card on the back of a picture frame (its
+ * `<name>_back` sheet), so turning it over shows what the inspect text says is written there.
+ */
+export function RoomNode({ name, model, photos, back }: { name: string; model?: string; photos?: Record<string, string>; back?: CardId }) {
+  const gltf = useGLTF(model ?? "/models/house/room.glb");
+  const gl = useThree((s) => s.gl);
+  const body = useGLTF(BODY_URL);
+  const hair = useGLTF(HAIR_URL);
   const obj = useMemo(() => {
     gltf.scene.updateMatrixWorld(true);
     const src = gltf.scene.getObjectByName(name);
     if (!src) return null;
     const copy = src.clone(true);
+    // A framed photo shows its print up close too, cropped as on the wall (12-12: it showed the blank placeholder).
+    const centre = new Box3().setFromObject(gltf.scene).getCenter(new Vector3());
+    const from: Mesh[] = [];
+    const to: Mesh[] = [];
+    src.traverse((o) => (o as Mesh).isMesh && from.push(o as Mesh));
+    copy.traverse((o) => (o as Mesh).isMesh && to.push(o as Mesh));
+    to.forEach((mesh, i) => {
+      const m = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
+      const id = photos?.[mesh.parent?.name ?? ""];
+      if (!m.name.startsWith("photo_print") || !id || isSign(id) || !(PHOTO_IDS as readonly string[]).includes(id)) return;
+      const c = photoCanvas(gl, id as PhotoId, { body: body.scene, hair: hair.scene });
+      const map = new CanvasTexture(c);
+      map.colorSpace = SRGBColorSpace;
+      const at = photoUVsAt(from[i]!.geometry, from[i]!.matrixWorld, centre, c.width / c.height);
+      map.repeat.set(...at.repeat);
+      map.offset.set(...at.offset);
+      mesh.geometry = at.geometry;
+      mesh.material = new MeshStandardMaterial({ map, roughness: 0.45 });
+    });
     // Keep its world rotation and scale, drop its position: the card centres it.
     src.matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
     copy.position.set(0, 0, 0);
@@ -296,10 +321,47 @@ export function RoomNode({ name }: { name: string }) {
       if (!mesh.isMesh) return;
       const m = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
       mesh.material = materialFor(m.name) ?? m;
+      // A painted sign (奶奶's 奖状, the 1997 plate) shows what it says up close, as on the wall.
+      const sign = photos?.[mesh.parent?.name ?? ""];
+      if (m.name.startsWith("photo_print") && sign && isSign(sign)) {
+        const map = new CanvasTexture(signCanvas(sign));
+        map.colorSpace = SRGBColorSpace;
+        mesh.geometry = faceUVs(mesh.geometry);
+        mesh.material = new MeshStandardMaterial({ map, roughness: 0.5 });
+      }
+      if (back && (mesh.name === `${name}_back` || mesh.parent?.name === `${name}_back`)) {
+        const map = new CanvasTexture(cardCanvas(back));
+        map.colorSpace = SRGBColorSpace;
+        // The sheet's UVs read from the front; from behind the writing would be mirrored.
+        map.wrapS = RepeatWrapping;
+        map.repeat.x = -1;
+        mesh.geometry = faceUVs(mesh.geometry);
+        mesh.material = new MeshStandardMaterial({ map, roughness: 0.9 });
+      }
     });
     return copy;
-  }, [gltf, name]);
+  }, [gltf, name, photos, back, gl, body, hair]);
   return obj ? <primitive object={obj} /> : null;
+}
+
+/** UVs across a flat sheet's two widest sides (its own axes), so a canvas covers its face. */
+function faceUVs(g: BufferGeometry): BufferGeometry {
+  const out = g.clone();
+  out.computeBoundingBox();
+  const b = out.boundingBox!;
+  const size = b.getSize(new Vector3()).toArray();
+  const thin = size.indexOf(Math.min(...size));
+  const [ua, va] = thin === 0 ? [2, 1] : thin === 1 ? [0, 2] : [0, 1];
+  const pos = out.getAttribute("position");
+  const lo = b.min.toArray();
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    uv[i * 2] = (p[ua]! - lo[ua]!) / (size[ua] || 1);
+    uv[i * 2 + 1] = (p[va]! - lo[va]!) / (size[va] || 1);
+  }
+  out.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  return out;
 }
 
 /**
@@ -320,7 +382,15 @@ const FRAME_PHOTOS: Record<string, PhotoId> = {
 /** Planar UVs facing into the room (upright, not mirrored), and the crop that fills the frame without stretching. */
 function photoUVs(mesh: Mesh, centre: Vector3, aspect: number): { repeat: [number, number]; offset: [number, number] } {
   mesh.updateWorldMatrix(true, false);
-  const geo = mesh.geometry.clone();
+  const { geometry, ...crop } = photoUVsAt(mesh.geometry, mesh.matrixWorld, centre, aspect);
+  mesh.geometry = geometry;
+  return crop;
+}
+
+/** photoUVs for a sheet's geometry where it stands in the room (`world`), without touching the mesh. */
+function photoUVsAt(source: BufferGeometry, world: Matrix4, centre: Vector3, aspect: number): { geometry: BufferGeometry; repeat: [number, number]; offset: [number, number] } {
+  const mesh = { matrixWorld: world };
+  const geo = source.clone();
   const pos = geo.getAttribute("position");
   const p = new Vector3();
   const box = new Box3().setFromBufferAttribute(pos as BufferAttribute).applyMatrix4(mesh.matrixWorld);
@@ -344,34 +414,41 @@ function photoUVs(mesh: Mesh, centre: Vector3, aspect: number): { repeat: [numbe
     uv[i * 2 + 1] = (vs[i]! - v0) / (v1 - v0 || 1);
   }
   geo.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  mesh.geometry = geo;
   const plane = (u1 - u0) / (v1 - v0 || 1);
-  return plane > aspect ? { repeat: [1, aspect / plane], offset: [0, (1 - aspect / plane) / 2] } : { repeat: [plane / aspect, 1], offset: [(1 - plane / aspect) / 2, 0] };
+  const crop: { repeat: [number, number]; offset: [number, number] } =
+    plane > aspect ? { repeat: [1, aspect / plane], offset: [0, (1 - aspect / plane) / 2] } : { repeat: [plane / aspect, 1], offset: [(1 - plane / aspect) / 2, 0] };
+  return { geometry: geo, ...crop };
 }
 
-function RoomPhotos({ photos, root }: { photos: { mesh: Mesh; frame: string }[]; root: Object3D }) {
+/** The photos this room's frames show: the scene's own (奶奶's family), else Rosie's. */
+function framePhotos(scene: PublicScene): Record<string, PhotoId> {
+  const own = Object.entries(scene.photos ?? {}).filter((e): e is [string, PhotoId] => (PHOTO_IDS as readonly string[]).includes(e[1]));
+  return own.length ? Object.fromEntries(own) : FRAME_PHOTOS;
+}
+
+function RoomPhotos({ photos, root, frames }: { photos: { mesh: Mesh; frame: string }[]; root: Object3D; frames: Record<string, PhotoId> }) {
   const [go, setGo] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setGo(true), 1500);
     return () => clearTimeout(t);
   }, []);
-  return go ? <RoomPhotosNow photos={photos} root={root} /> : null;
+  return go ? <RoomPhotosNow photos={photos} root={root} frames={frames} /> : null;
 }
 
-function RoomPhotosNow({ photos, root }: { photos: { mesh: Mesh; frame: string }[]; root: Object3D }) {
+function RoomPhotosNow({ photos, root, frames }: { photos: { mesh: Mesh; frame: string }[]; root: Object3D; frames: Record<string, PhotoId> }) {
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const body = useGLTF(BODY_URL);
   const hair = useGLTF(HAIR_URL);
   useEffect(() => {
     const centre = new Box3().setFromObject(root).getCenter(new Vector3());
-    const todo = photos.filter((p) => FRAME_PHOTOS[p.frame]);
+    const todo = photos.filter((p) => frames[p.frame]);
     let i = 0;
     let timer = 0;
     const next = () => {
       const item = todo[i++];
       if (!item) return;
-      const c = photoCanvas(gl, FRAME_PHOTOS[item.frame]!, { body: body.scene, hair: hair.scene });
+      const c = photoCanvas(gl, frames[item.frame]!, { body: body.scene, hair: hair.scene });
       const map = new CanvasTexture(c);
       map.colorSpace = SRGBColorSpace;
       const crop = photoUVs(item.mesh, centre, c.width / c.height);
@@ -383,7 +460,7 @@ function RoomPhotosNow({ photos, root }: { photos: { mesh: Mesh; frame: string }
     };
     next();
     return () => clearTimeout(timer);
-  }, [photos, root, gl, body, hair, invalidate]);
+  }, [photos, root, frames, gl, body, hair, invalidate]);
   return null;
 }
 
@@ -391,6 +468,7 @@ export function House({ scene, onReady }: { scene: PublicScene; onReady: (info: 
   const gltf = useGLTF(scene.model ?? "/models/house/room.glb");
   const linked = useMemo(() => new Set(scene.interactables.map((i) => i.model).filter((m): m is string => Boolean(m))), [scene]);
   const built = useMemo(() => prepare(gltf.scene, linked), [gltf, linked]);
+  const frames = useMemo(() => framePhotos(scene), [scene]);
   useEffect(() => onReady(built.info), [built, onReady]);
   // Things that move (main.gd _animate_room).
   const parts = useMemo(() => {
@@ -418,12 +496,12 @@ export function House({ scene, onReady }: { scene: PublicScene; onReady: (info: 
       <primitive object={built.root} />
       <primitive object={built.merged} />
       <Lights root={built.root} />
-      <Snow />
+      {scene.weather !== "clear" && <Snow />}
       <Extras scene={scene} />
       <Glints scene={scene} info={built.info} />
       <HitBoxes scene={scene} info={built.info} />
       <Suspense fallback={null}>
-        <RoomPhotos photos={built.photos} root={built.root} />
+        <RoomPhotos photos={built.photos} root={built.root} frames={frames} />
       </Suspense>
       <Highlight scene={scene} info={built.info} />
     </group>

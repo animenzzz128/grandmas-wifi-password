@@ -32,8 +32,8 @@ const LOST = {
     steer: ["Ask me about the people on your cards, I'm good at those.", "Try me on the family, or the old days. Names help.", "Use a name, dear. My memory hangs everything on names."],
   },
   zh: {
-    lost: ["哎，这个外婆想不起来了。", "人老了，记性不行喽，这个我真不知道。", "哎哟，这事儿我脑子里一点印象都没有。"],
-    steer: ["你问问卡片上那些人，那些我记得清。", "问问家里人、问问老早以前的事，说个名字我就想起来了。", "你提个名字嘛，外婆的记性都挂在名字上。"],
+    lost: ["哎，这个我想不起来了。", "人老了，记性不行喽，这个我真不知道。", "哎哟，这事儿我脑子里一点印象都没有。"],
+    steer: ["你问问卡片上那些人，那些我记得清。", "问问家里人、问问老早以前的事，说个名字我就想起来了。", "你提个名字嘛，我的记性都挂在名字上。"],
   },
 };
 

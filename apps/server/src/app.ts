@@ -82,8 +82,8 @@ export interface AppDeps {
   serverAsksPerMinute?: number;
   /** Sites allowed to show the game in a frame, e.g. ["https://itch.io", "https://*.itch.zone"]. Default: none. */
   embedOrigins?: string[];
-  /** Grandma's spoken voice (ElevenLabs). Without it the client uses the browser's voice. */
-  voice?: { say(text: string, mood: string): Promise<Uint8Array> };
+  /** Grandma's spoken voice (ElevenLabs; 奶奶's cloned one). Without it the client uses her recordings or the browser's voice. */
+  voice?: { say(text: string, mood: string, lang?: string): Promise<Uint8Array>; langs?: string[] };
   /** Per-IP voice requests per minute (default 40). */
   voicePerMinute?: number;
   /** Clock for the Daily Grandma (tests). */
@@ -101,6 +101,8 @@ class HttpError extends Error {
   constructor(
     public status: 400 | 404 | 409 | 413 | 429,
     message: string,
+    /** A stable id the client shows in the player's own language (data/i18n "server.<code>"); the message is the English fallback. */
+    public code?: string,
   ) {
     super(message);
   }
@@ -114,7 +116,7 @@ async function body<T extends z.ZodType>(c: Context, schema: T): Promise<z.infer
     json = {};
   }
   const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new HttpError(400, parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
+  if (!parsed.success) throw new HttpError(400, parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "), "bad_request");
   return parsed.data;
 }
 
@@ -143,17 +145,17 @@ export function limitKey(ip: string): string {
 }
 
 /** Per-IP cap per UTC day (eval plan / technical design §4: 300 asks a day). */
-function dailyCap(perDay: number, message: string) {
+function dailyCap(perDay: number, message: string, code: string) {
   const hits = new Map<string, { day: string; count: number }>();
   return (key: string) => {
     const day = new Date().toISOString().slice(0, 10);
     const h = hits.get(key);
     if (!h || h.day !== day) hits.set(key, { day, count: 1 });
-    else if (++h.count > perDay) throw new HttpError(429, message);
+    else if (++h.count > perDay) throw new HttpError(429, message, code);
   };
 }
 
-function rateLimiter(perMinute: number, message = "Too many questions. Grandma needs a breather.") {
+function rateLimiter(perMinute: number, message = "Too many questions. Grandma needs a breather.", code = "too_many") {
   const hits = new Map<string, { windowStart: number; count: number }>();
   return (key: string) => {
     const now = Date.now();
@@ -163,7 +165,7 @@ function rateLimiter(perMinute: number, message = "Too many questions. Grandma n
       return;
     }
     h.count += 1;
-    if (h.count > perMinute) throw new HttpError(429, message);
+    if (h.count > perMinute) throw new HttpError(429, message, code);
   };
 }
 
@@ -172,21 +174,21 @@ export function createApp(deps: AppDeps) {
   /** Her canned lines, in the language she speaks (data/i18n/<lang>.json). */
   const linesFor = (world?: GrandmaWorld) => stringsFor(data, world).grandma;
   const limitAsks = rateLimiter(deps.asksPerMinute);
-  const limitDay = dailyCap(deps.asksPerDay ?? 300, "Grandma has talked enough for today. Come back tomorrow.");
-  const limitRuns = rateLimiter(deps.runsPerMinute ?? 10, "Slow down, sweetheart. One visit at a time.");
+  const limitDay = dailyCap(deps.asksPerDay ?? 300, "Grandma has talked enough for today. Come back tomorrow.", "daily_cap");
+  const limitRuns = rateLimiter(deps.runsPerMinute ?? 10, "Slow down, sweetheart. One visit at a time.", "slow_runs");
   // All players together: whatever the addresses, spend can't outrun this (security review B).
-  const limitServer = rateLimiter(deps.serverAsksPerMinute ?? 120, "Grandma has a lot of visitors right now. Try again in a minute, dear.");
+  const limitServer = rateLimiter(deps.serverAsksPerMinute ?? 120, "Grandma has a lot of visitors right now. Try again in a minute, dear.", "crowded");
   const limit = (ip: string) => {
     limitAsks(ip);
     limitDay(ip);
     limitServer("all");
   };
   // Guesses and items cost no model money but write to disk; a person never needs more than a few a minute.
-  const limitActions = rateLimiter(deps.actionsPerMinute ?? 60, "Slow down, sweetheart.");
+  const limitActions = rateLimiter(deps.actionsPerMinute ?? 60, "Slow down, sweetheart.", "slow_down");
   /** Runs with a request being handled. One at a time per run, so parallel requests can't skip the rules. */
   const busy = new Set<string>();
   async function oneAtATime<T>(runId: string, work: () => Promise<T> | T): Promise<T> {
-    if (busy.has(runId)) throw new HttpError(409, "Grandma's still answering. One thing at a time, dear.");
+    if (busy.has(runId)) throw new HttpError(409, "Grandma's still answering. One thing at a time, dear.", "busy");
     busy.add(runId);
     try {
       return await work();
@@ -224,7 +226,7 @@ export function createApp(deps: AppDeps) {
   );
   app.use(
     "/api/*",
-    bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: "That's far too long for Grandma." }, 413) }),
+    bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: "That's far too long for Grandma.", code: "too_long" }, 413) }),
   );
 
   /**
@@ -242,10 +244,10 @@ export function createApp(deps: AppDeps) {
 
   function loadRun(id: string): { run: RunState; world: GrandmaWorld; recipe: Recipe } {
     const run = store.get(id);
-    if (!run) throw new HttpError(404, "No such visit.");
+    if (!run) throw new HttpError(404, "No such visit.", "no_visit");
     const world = data.worlds.get(run.worldId);
     const recipe = world && recipeById(world, run.recipeId);
-    if (!world || !recipe) throw new HttpError(404, "This Grandma is no longer available.");
+    if (!world || !recipe) throw new HttpError(404, "This Grandma is no longer available.", "gone");
     return { run, world, recipe };
   }
 
@@ -254,14 +256,14 @@ export function createApp(deps: AppDeps) {
   }
 
   app.onError((err, c) => {
-    if (err instanceof HttpError) return c.json({ error: err.message }, err.status);
+    if (err instanceof HttpError) return c.json(err.code ? { error: err.message, code: err.code } : { error: err.message }, err.status);
     console.error(err);
     return c.json({ error: "Something went wrong." }, 500);
   });
 
   app.get("/api/health", (c) => {
     const degraded = (brain as { degraded?: "budget" | "kill" }).degraded;
-    return c.json({ ok: true, grandmaMode: brain.mode, model: brain.model, ...(degraded ? { degraded } : {}), voice: deps.voice ? "elevenlabs" : "browser", ...(deps.goatcounter ? { goatcounter: deps.goatcounter } : {}) });
+    return c.json({ ok: true, grandmaMode: brain.mode, model: brain.model, ...(brain.modelZh ? { modelZh: brain.modelZh } : {}), ...(degraded ? { degraded } : {}), voice: deps.voice ? "server" : "browser", ...(deps.voice ? { voiceLangs: deps.voice.langs ?? ["en"] } : {}), ...(deps.goatcounter ? { goatcounter: deps.goatcounter } : {}) });
   });
 
   // Play stats for the operator (README, "Play stats"): aggregates of the turn logs, behind ADMIN_TOKEN.
@@ -293,25 +295,26 @@ export function createApp(deps: AppDeps) {
   const reactions = new Set([...data.stringsByLang.values()].flatMap((s) => Object.entries(s.ui).filter(([k]) => k.startsWith("bark.")).map(([, v]) => v)));
   const limitVoice = rateLimiter(deps.voicePerMinute ?? 40, "Grandma needs a sip of tea before she says more.");
   app.post("/api/runs/:id/voice", async (c) => {
-    if (!deps.voice) throw new HttpError(404, "Grandma's voice isn't set up here.");
+    if (!deps.voice) throw new HttpError(404, "Grandma's voice isn't set up here.", "no_voice");
     limitVoice(clientIp(c));
     const req = await body(c, VoiceRequest);
-    const { run } = loadRun(c.req.param("id"));
+    const { run, world } = loadRun(c.req.param("id"));
     const said = new Set(run.history.filter((t) => t.role === "grandma").map((t) => t.text));
-    if (!req.lines.every((l) => said.has(l) || reactions.has(l))) throw new HttpError(400, "Grandma never said that.");
+    if (!req.lines.every((l) => said.has(l) || reactions.has(l))) throw new HttpError(400, "Grandma never said that.", "never_said");
     try {
-      const audio = await deps.voice.say(req.lines.join(" "), req.mood ?? "happy");
+      // In her own language's voice: 奶奶 is never read out in Rosie's English one.
+      const audio = await deps.voice.say(req.lines.join(" "), req.mood ?? "happy", worldLang(world));
       return c.body(audio as unknown as ArrayBuffer, 200, { "content-type": "audio/mpeg", "cache-control": "private, max-age=86400" });
     } catch (err) {
-      if (err instanceof VoiceUnavailable) throw new HttpError(429, "Grandma's voice is resting. Her words are on screen.");
+      if (err instanceof VoiceUnavailable) throw new HttpError(429, "Grandma's voice is resting. Her words are on screen.", "voice_resting");
       throw err;
     }
   });
 
   /** The sticky notes to choose from (title screen). Only what the player reads anyway: no answers. */
   app.get("/api/notes", (c) => {
-    const world = data.worlds.get("rosie") ?? [...data.worlds.values()][0];
-    if (!world) throw new HttpError(404, "No Grandmas available.");
+    const world = data.worlds.get(c.req.query("grandma") ?? "rosie") ?? [...data.worlds.values()][0];
+    if (!world) throw new HttpError(404, "No Grandmas available.", "no_grandma");
     // The three tiers and how many notes each has (docs/15). Never a note's text: a visit draws its own.
     const tiers = TIERS.map((difficulty) => ({ difficulty, notes: world.recipes.filter((r) => r.difficulty === difficulty).length })).filter((t) => t.notes > 0);
     return c.json({ tiers });
@@ -319,27 +322,33 @@ export function createApp(deps: AppDeps) {
 
   app.get("/api/scenes/:id", (c) => {
     const scene = data.scenes.get(c.req.param("id"));
-    if (!scene) throw new HttpError(404, "No such scene.");
+    if (!scene) throw new HttpError(404, "No such scene.", "no_scene");
     return c.json(toPublicScene(scene));
   });
 
   const now = () => (deps.now ? deps.now() : new Date());
-  const today = () => {
-    const d = dailyPick(data.worlds.values(), now());
-    if (!d) throw new HttpError(404, "No Grandmas available.");
+  /** Each language has its own daily: English players get Rosie's notes, Chinese players 奶奶's. */
+  const dailyWorlds = (lang = "en") => {
+    const own = [...data.worlds.values()].filter((w) => worldLang(w) === lang);
+    return own.length ? own : [...data.worlds.values()];
+  };
+  const today = (lang?: string) => {
+    const d = dailyPick(dailyWorlds(lang), now());
+    if (!d) throw new HttpError(404, "No Grandmas available.", "no_grandma");
     const world = data.worlds.get(d.worldId)!;
     return { d, world, recipe: recipeById(world, d.recipeId)! };
   };
 
   /** The player's view of a run. A daily that wasn't solved keeps its password secret until the next daily. */
   const view = (run: RunState, world: GrandmaWorld, recipe: Recipe) => {
-    const secret = run.daily !== undefined && run.status !== "solved" && dailyPick(data.worlds.values(), now())?.number === run.daily;
+    const secret = run.daily !== undefined && run.status !== "solved" && dailyPick(dailyWorlds(worldLang(world)), now())?.number === run.daily;
     return toRunView(run, world, recipe, { hidePassword: secret });
   };
 
   app.get("/api/daily", (c) => {
-    const { d, world } = today();
-    const stats = store.dailyStats(d.number);
+    const lang = c.req.query("lang");
+    const { d, world } = today(lang);
+    const stats = store.dailyStats(d.number, dailyWorlds(lang).map((w) => w.id));
     return c.json({
       number: d.number,
       date: d.date,
@@ -357,26 +366,26 @@ export function createApp(deps: AppDeps) {
     let recipe!: Recipe;
     let daily: number | undefined;
     if (req.daily) {
-      const t = today();
+      const t = today(req.lang);
       ({ world, recipe } = t);
       daily = t.d.number;
     } else {
       world = data.worlds.get(req.grandmaId ?? "rosie") ?? [...data.worlds.values()][0];
-      if (!world) throw new HttpError(404, "No Grandmas available.");
+      if (!world) throw new HttpError(404, "No Grandmas available.", "no_grandma");
     }
     const id = randomUUID();
     if (!req.daily) {
       const w = world!;
       // Each difficulty has several puzzles; a visit gets one at random, avoiding the one just played (design plan D1).
       const pinned = req.recipeId ? recipeById(w, req.recipeId) : undefined;
-      if (req.recipeId && !pinned) throw new HttpError(404, "No such puzzle.");
+      if (req.recipeId && !pinned) throw new HttpError(404, "No such puzzle.", "no_puzzle");
       const pool = w.recipes.filter((r) => r.difficulty === (req.difficulty ?? "easy"));
       const last = req.after ? store.get(req.after)?.recipeId : undefined;
       const fresh = pool.filter((r) => r.id !== last);
       recipe = pinned ?? (fresh.length ? pick(fresh, rng(hashString(id))) : pool[0]) ?? w.recipes[0]!;
     }
     const sceneId = data.sceneForWorld.get(world.id);
-    if (!sceneId) throw new HttpError(404, `No room for ${world.id}.`);
+    if (!sceneId) throw new HttpError(404, `No room for ${world.id}.`, "no_room");
     // Everyone gets the same greeting on the same daily.
     const greeting = pick(linesFor(world).greeting, rng(hashString(daily ? `daily:${daily}` : id)));
     const run = createRunState({ id, world, recipe, sceneId, greeting, relaxed: req.relaxed, daily });
@@ -431,7 +440,7 @@ export function createApp(deps: AppDeps) {
     const { run, world, recipe } = loadRun(c.req.param("id"));
     const scene = data.scenes.get(run.sceneId);
     const obj = scene?.interactables.find((i) => i.id === req.objectId);
-    if (!obj) throw new HttpError(400, "There's nothing like that here.");
+    if (!obj) throw new HttpError(400, "There's nothing like that here.", "nothing_here");
     return oneAtATime(run.id, () => {
       const newTopics = run.status === "playing" && obj.inspect_text ? unlockTopics(run, world, obj.inspect_text) : [];
       const key = `inspect:${obj.id}`;
@@ -459,9 +468,9 @@ export function createApp(deps: AppDeps) {
     /** A topic card's canned answer (smudged part, no date), instead of asking her brain. */
     let cardLine: { reply: string; mood: AskResponse["mood"]; free?: boolean } | undefined;
     if (card && input.kind === "ask") {
-      if (!(run.topics ?? []).includes(card.id)) throw new HttpError(400, "You haven't heard about that yet, dear.");
+      if (!(run.topics ?? []).includes(card.id)) throw new HttpError(400, "You haven't heard about that yet, dear.", "not_heard");
       const topic = topicById(world, recipe, noteText(run, recipe).text, card.id);
-      if (!topic) throw new HttpError(400, "You haven't heard about that yet, dear.");
+      if (!topic) throw new HttpError(400, "You haven't heard about that yet, dear.", "not_heard");
       // A card follows up the last card: asking the same card again is cheaper, like any follow-up.
       // So is a card for something her last reply mentioned ("…Walt proposed…" → the proposal card).
       cost.followUp = card.id === run.lastTopic || (run.lastMentioned ?? []).includes(card.id) ? -RULES.followUpDiscount : 0;
@@ -623,7 +632,7 @@ export function createApp(deps: AppDeps) {
     const { run } = loadRun(c.req.param("id"));
     const scene = data.scenes.get(run.sceneId);
     const obj = scene?.interactables.find((i) => i.id === req.objectId && (i.kind === "clue" || i.kind === "cookie_jar"));
-    if (!obj) throw new HttpError(400, "Grandma squints. She can't see that from here.");
+    if (!obj) throw new HttpError(400, "Grandma squints. She can't see that from here.", "cant_see");
     const turn: TurnInput = {
       kind: "show",
       object: { id: obj.id, label: obj.label, inspectText: obj.inspect_text ?? obj.label, factIds: obj.fact_ids ?? [] },

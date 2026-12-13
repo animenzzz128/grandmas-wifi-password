@@ -91,3 +91,18 @@ describe("a Chinese Grandma (API)", () => {
     expect((await ask("那只狗叫什么？")).reply).toMatch(/English/);
   });
 });
+
+describe("server errors in the player's language", () => {
+  it("sends a code with each player-facing error, and both string files can show every code", async () => {
+    const src = readFileSync(join(here, "../src/app.ts"), "utf8");
+    const codes = new Set([...src.matchAll(/new HttpError\([^;]*?, "([a-z_]+)"\)/g), ...src.matchAll(/code(?: = |: )"([a-z_]+)"/g), ...src.matchAll(/, "([a-z_]+)"\);\n/g)].map((m) => m[1]!));
+    expect(codes.size).toBeGreaterThanOrEqual(15);
+    for (const lang of ["en", "zh-CN"]) {
+      const ui = base.stringsByLang.get(lang)!.ui as Record<string, string>;
+      for (const code of codes) expect(ui[`server.${code}`], `${lang} server.${code}`).toBeTruthy();
+    }
+    const app = newApp();
+    const missing = await post(app, "/api/runs/nope/ask", { text: "hi" });
+    expect(missing).toMatchObject({ status: 404, json: { code: "no_visit" } });
+  });
+});

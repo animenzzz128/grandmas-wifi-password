@@ -540,7 +540,17 @@ export function checkWorld(world: GrandmaWorld): string[] {
   for (const a of world.anchors ?? []) {
     for (const id of a.via_fact_ids ?? []) {
       if (!factIds.has(id)) problems.push(`anchor ${a.id}: unknown fact ${id}`);
+
     }
+  }
+  // A family time phrase a note hides a year behind must lean on a memory dated some other year: the hidden year
+  // is scrubbed from every memory, so with only that year to go on the player could never work it out.
+  // (A public one, "the summer men walked on the moon", the player can look up.)
+  const slotAnchors = new Set([...world.recipes.flatMap((r) => r.slots), ...(world.parts ?? []).map((p) => p.slot)].map((sl) => sl.requires_anchor).filter(Boolean));
+  for (const a of world.anchors ?? []) {
+    if (a.source !== "family" || !slotAnchors.has(a.id)) continue;
+    const years = (a.via_fact_ids ?? []).map((id) => world.facts.find((f) => f.id === id)?.year).filter((y): y is number => y !== undefined);
+    if (!years.some((y) => y !== a.resolves_to_year)) problems.push(`anchor ${a.id}: no memory it leans on is dated other than ${a.resolves_to_year}, the year it hides`);
   }
   for (const s of world.stories ?? []) {
     for (const id of s.fact_ids) if (!factIds.has(id)) problems.push(`story ${s.id}: unknown fact ${id}`);

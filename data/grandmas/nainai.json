@@ -1,0 +1,1843 @@
+{
+  "id": "nainai",
+  "version": 1,
+  "source": "hand-written",
+  "profile": {
+    "language": "zh-CN",
+    "name": "周玉兰",
+    "nickname": "奶奶",
+    "birth_year": 1949,
+    "hometown": "上海",
+    "personality": {
+      "talkativeness": 5,
+      "teasing": 4,
+      "nostalgia": 5,
+      "suspicion_of_kids_these_days": 2
+    },
+    "humor_style": "嘴硬心软，最爱拿你爷爷开涮，说着说着自己先笑",
+    "verbal_tics": [
+      "哎哟",
+      "我跟你讲",
+      "你爷爷那个人啊",
+      "乖囡"
+    ],
+    "small_talk": [
+      "好着呢好着呢，奶奶身体硬朗，就是腿脚一到阴天就酸。你不是要问那个上网的事吗？拿着你爸爸那张便条问吧。",
+      "乖囡来啦！快进来坐，外面冷吧。想问奶奶什么呀？",
+      "你爷爷总说我话多，那你问，奶奶答，好伐？",
+      "哎哟，嘴巴这么甜。我看见你手里那张便条了，想问什么就问。"
+    ]
+  },
+  "entities": [
+    {
+      "id": "nainai",
+      "type": "person",
+      "name": "周玉兰",
+      "aliases": [
+        "奶奶",
+        "玉兰",
+        "兰兰"
+      ]
+    },
+    {
+      "id": "zhiming",
+      "type": "person",
+      "name": "陈志明",
+      "aliases": [
+        "爷爷",
+        "老陈"
+      ],
+      "relation_to_player": "你爷爷"
+    },
+    {
+      "id": "xiaohong",
+      "type": "person",
+      "name": "陈晓红",
+      "aliases": [
+        "晓红",
+        "姑姑"
+      ],
+      "relation_to_player": "你姑姑"
+    },
+    {
+      "id": "weidong",
+      "type": "person",
+      "name": "陈卫东",
+      "aliases": [
+        "卫东",
+        "小胖",
+        "爸爸",
+        "你爸"
+      ],
+      "relation_to_player": "你爸爸"
+    },
+    {
+      "id": "yumei",
+      "type": "person",
+      "name": "周玉梅",
+      "aliases": [
+        "玉梅",
+        "姨奶奶"
+      ],
+      "relation_to_player": "你姨奶奶"
+    },
+    {
+      "id": "guifen",
+      "type": "person",
+      "name": "张桂芬",
+      "aliases": [
+        "张阿姨"
+      ],
+      "relation_to_player": "隔壁的张阿姨"
+    },
+    {
+      "id": "meiqiu",
+      "type": "pet",
+      "name": "煤球",
+      "aliases": [
+        "黑猫"
+      ],
+      "pinyin": "meiqiu"
+    },
+    {
+      "id": "xuehua",
+      "type": "pet",
+      "name": "雪花",
+      "aliases": [
+        "白鸽子",
+        "白鸽"
+      ],
+      "pinyin": "xuehua"
+    },
+    {
+      "id": "huihui",
+      "type": "pet",
+      "name": "灰灰",
+      "aliases": [
+        "灰鸽子"
+      ],
+      "pinyin": "huihui"
+    },
+    {
+      "id": "yonganli",
+      "type": "place",
+      "name": "永安里",
+      "aliases": [
+        "亭子间",
+        "老房子"
+      ],
+      "pinyin": "yonganli"
+    },
+    {
+      "id": "guangming",
+      "type": "place",
+      "name": "光明新村",
+      "aliases": [
+        "新房子",
+        "新楼"
+      ],
+      "pinyin": "guangmingxincun"
+    },
+    {
+      "id": "hangzhou",
+      "type": "place",
+      "name": "杭州",
+      "aliases": [
+        "西湖"
+      ],
+      "pinyin": "hangzhou"
+    },
+    {
+      "id": "beijing",
+      "type": "place",
+      "name": "北京",
+      "aliases": [
+        "天安门"
+      ],
+      "pinyin": "beijing"
+    },
+    {
+      "id": "waitan",
+      "type": "place",
+      "name": "外滩",
+      "aliases": [
+        "黄浦江"
+      ],
+      "pinyin": "waitan"
+    },
+    {
+      "id": "park",
+      "type": "place",
+      "name": "人民公园",
+      "pinyin": "renmingongyuan"
+    },
+    {
+      "id": "dianshan",
+      "type": "place",
+      "name": "淀山湖",
+      "pinyin": "dianshanhu"
+    },
+    {
+      "id": "cotton",
+      "type": "organization",
+      "name": "国棉二厂",
+      "aliases": [
+        "棉纺厂",
+        "纺织厂"
+      ]
+    },
+    {
+      "id": "yongjiu",
+      "type": "organization",
+      "name": "永久",
+      "aliases": [
+        "永久牌",
+        "自行车厂"
+      ],
+      "pinyin": "yongjiu"
+    },
+    {
+      "id": "fenghuang",
+      "type": "organization",
+      "name": "凤凰",
+      "aliases": [
+        "凤凰牌"
+      ],
+      "pinyin": "fenghuang"
+    },
+    {
+      "id": "sewing",
+      "type": "object",
+      "name": "缝纫机"
+    },
+    {
+      "id": "tv",
+      "type": "object",
+      "name": "黑白电视",
+      "aliases": [
+        "电视机"
+      ]
+    },
+    {
+      "id": "colortv",
+      "type": "object",
+      "name": "彩电",
+      "aliases": [
+        "彩色电视"
+      ]
+    },
+    {
+      "id": "phone",
+      "type": "object",
+      "name": "电话",
+      "aliases": [
+        "座机"
+      ]
+    },
+    {
+      "id": "song",
+      "type": "object",
+      "name": "甜蜜蜜",
+      "aliases": [
+        "邓丽君的歌"
+      ],
+      "pinyin": "tianmimi"
+    },
+    {
+      "id": "bigfish",
+      "type": "object",
+      "name": "大青鱼",
+      "aliases": [
+        "青鱼"
+      ]
+    },
+    {
+      "id": "taosu",
+      "type": "object",
+      "name": "桃酥"
+    },
+    {
+      "id": "plate",
+      "type": "object",
+      "name": "纪念盘"
+    },
+    {
+      "id": "router",
+      "type": "object",
+      "name": "上网的盒子",
+      "aliases": [
+        "路由器"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "f_born",
+      "subject": "nainai",
+      "predicate": "born_in",
+      "object": "上海",
+      "year": 1949,
+      "text": "我是1949年生在上海的，跟新中国同岁，你爷爷老叫我'国庆宝宝'。",
+      "tags": [
+        "童年",
+        "生日"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_sister",
+      "subject": "nainai",
+      "predicate": "sister",
+      "object": "yumei",
+      "text": "我有个妹妹叫玉梅，比我小三岁，后来嫁到苏州去了，逢年过节都寄松子糖来。",
+      "tags": [
+        "家人"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_factory",
+      "subject": "nainai",
+      "predicate": "worked_at",
+      "object": "cotton",
+      "text": "我十八岁进的国棉二厂，在细纱车间挡车，一站就是三十年，脚底板都站平了。",
+      "tags": [
+        "工作",
+        "厂里"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_award",
+      "subject": "nainai",
+      "predicate": "award",
+      "object": "cotton",
+      "year": 1985,
+      "text": "1985年我评上了厂里的先进生产者，那张奖状到现在还挂在墙上。",
+      "tags": [
+        "工作",
+        "奖状"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_braid",
+      "subject": "nainai",
+      "predicate": "braids",
+      "object": "zhiming",
+      "text": "我年轻时候梳两条大辫子，一直垂到腰，你爷爷说他就是看上了我这两条辫子。",
+      "tags": [
+        "年轻",
+        "爷爷"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_hongshao",
+      "subject": "nainai",
+      "predicate": "cooking",
+      "object": "taosu",
+      "text": "我烧的红烧肉，你爷爷说比饭店里的还好吃，一顿能扒三碗饭。",
+      "tags": [
+        "做饭",
+        "吃"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_cookie",
+      "subject": "nainai",
+      "predicate": "favorite_snack",
+      "object": "taosu",
+      "text": "奶奶最爱吃桃酥，配一杯热茶，牙口不好也要掰碎了吃。",
+      "tags": [
+        "吃",
+        "点心",
+        "饼干"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_dance",
+      "subject": "nainai",
+      "predicate": "dances_with",
+      "object": "guifen",
+      "text": "隔壁张阿姨是我几十年的老姐妹，天天吃过晚饭就拉我去跳广场舞。",
+      "tags": [
+        "朋友",
+        "邻居",
+        "跳舞"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_met",
+      "subject": "nainai",
+      "predicate": "met_at",
+      "object": "waitan",
+      "year": 1970,
+      "text": "1970年春天，隔壁张阿姨给我介绍对象，我跟你爷爷头一回见面就约在外滩，江风吹得我辫子都乱了。",
+      "tags": [
+        "爷爷",
+        "认识",
+        "见面",
+        "谈恋爱"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_park",
+      "subject": "zhiming",
+      "predicate": "dated_at",
+      "object": "park",
+      "text": "谈对象那阵子，我们礼拜天就去人民公园散步，你爷爷兜里永远揣着两颗大白兔奶糖。",
+      "tags": [
+        "爷爷",
+        "谈恋爱",
+        "公园"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_sewing",
+      "subject": "zhiming",
+      "predicate": "bought",
+      "object": "sewing",
+      "year": 1971,
+      "text": "1971年你爷爷攒了一年多的工资，给我扛回来一台缝纫机，那可是'三转一响'里最金贵的一样。",
+      "tags": [
+        "爷爷",
+        "缝纫机",
+        "三转一响"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_wedding",
+      "subject": "nainai",
+      "predicate": "married",
+      "object": "zhiming",
+      "year": 1972,
+      "text": "1972年国庆节，就是你爷爷把缝纫机扛回家的第二年，我们在弄堂里摆了四桌喜酒，你爷爷喝得脸比喜字还红。",
+      "tags": [
+        "结婚",
+        "喜酒",
+        "爷爷"
+      ],
+      "salience": 5
+    },
+    {
+      "id": "f_trip",
+      "subject": "nainai",
+      "predicate": "honeymoon",
+      "object": "hangzhou",
+      "text": "我们结婚旅行去的是杭州，在西湖边照了相，你爷爷的帽子被风吹进了湖里，他心疼了好几天。",
+      "tags": [
+        "结婚",
+        "旅行",
+        "爷爷"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_beijing",
+      "subject": "zhiming",
+      "predicate": "dream",
+      "object": "beijing",
+      "year": 2008,
+      "text": "你爷爷一辈子想去北京看天安门，2008年开奥运会那回，才总算去成了。",
+      "tags": [
+        "爷爷",
+        "旅行",
+        "奥运"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_bikefactory",
+      "subject": "zhiming",
+      "predicate": "worked_at",
+      "object": "yongjiu",
+      "text": "你爷爷在永久自行车厂干了一辈子，装钢圈装了三十多年，闭着眼睛都能装。",
+      "tags": [
+        "爷爷",
+        "工作",
+        "厂里"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_bike",
+      "subject": "zhiming",
+      "predicate": "bought_bike",
+      "object": "yongjiu",
+      "year": 1975,
+      "text": "1975年你爷爷用攒下的工业券买了家里第一辆自行车，是他们厂自己出的，他擦得比脸还亮。",
+      "tags": [
+        "爷爷",
+        "自行车",
+        "三转一响"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_fenghuang",
+      "subject": "guifen",
+      "predicate": "rides",
+      "object": "fenghuang",
+      "text": "隔壁张阿姨家骑的是凤凰牌，两家老是比谁家的车子好，比了几十年。",
+      "tags": [
+        "邻居",
+        "自行车"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_leader",
+      "subject": "zhiming",
+      "predicate": "promoted",
+      "object": "yongjiu",
+      "year": 1973,
+      "text": "1973年你爷爷当上了车间小组长，高兴得把工作服洗得发白。",
+      "tags": [
+        "爷爷",
+        "工作"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_chess",
+      "subject": "zhiming",
+      "predicate": "hobby",
+      "object": "象棋",
+      "text": "你爷爷下象棋臭得很，输了还不认账，非要悔棋，弄堂里没人愿意跟他下。",
+      "tags": [
+        "爷爷",
+        "爱好",
+        "下棋"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_fish_hobby",
+      "subject": "zhiming",
+      "predicate": "hobby",
+      "object": "钓鱼",
+      "text": "你爷爷礼拜天就去钓鱼，十回有九回空手回来，还说是鱼不给他面子。",
+      "tags": [
+        "爷爷",
+        "爱好",
+        "钓鱼"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_bigfish",
+      "subject": "zhiming",
+      "predicate": "biggest_catch",
+      "object": "bigfish",
+      "year": 1988,
+      "text": "1988年你爷爷在淀山湖钓上来一条二十斤的大青鱼，厂报上还登了照片，他到现在还挂在嘴边。",
+      "insists": 1990,
+      "tags": [
+        "爷爷",
+        "钓鱼",
+        "厂报"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_retire",
+      "subject": "zhiming",
+      "predicate": "retired",
+      "object": "yongjiu",
+      "year": 2007,
+      "text": "2007年，北京开奥运会的前一年，你爷爷退休了，厂里送了他一块上海牌手表，他天天戴着，洗澡都舍不得摘。",
+      "tags": [
+        "爷爷",
+        "退休",
+        "工作"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_song_ptr",
+      "subject": "zhiming",
+      "predicate": "hums",
+      "object": "song",
+      "text": "你爷爷最爱哼一首邓丽君的歌，调子我都会哼，歌名就是想不起来。电视柜上那盒磁带，他天天放。",
+      "tags": [
+        "爷爷",
+        "唱歌",
+        "邓丽君",
+        "pointer"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_song",
+      "subject": "zhiming",
+      "predicate": "favorite_song",
+      "object": "song",
+      "text": "你爷爷最爱哼的是邓丽君的甜蜜蜜，一边擦车一边哼。",
+      "tags": [
+        "爷爷",
+        "唱歌",
+        "邓丽君"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_tape",
+      "subject": "weidong",
+      "predicate": "brought",
+      "object": "song",
+      "text": "那盒邓丽君的磁带是你爸爸从广州带回来的，你爷爷宝贝得不得了，谁都不许碰。",
+      "tags": [
+        "爸爸",
+        "磁带",
+        "邓丽君"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_pigeons",
+      "subject": "zhiming",
+      "predicate": "keeps",
+      "object": "鸽子",
+      "text": "你爷爷在屋顶上搭了个鸽棚，最多的时候养了十几只鸽子，天一亮就上去喂。",
+      "tags": [
+        "爷爷",
+        "鸽子",
+        "爱好"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_race",
+      "subject": "zhiming",
+      "predicate": "pigeon_won",
+      "object": "xuehua",
+      "year": 1987,
+      "text": "1987年，正好是你爸爸过十岁生日那年，你爷爷有只白鸽子从南京飞回来，拿了比赛第一名，他高兴得给全弄堂发喜糖。",
+      "tags": [
+        "爷爷",
+        "鸽子",
+        "比赛",
+        "第一名"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_race_age",
+      "subject": "weidong",
+      "predicate": "birthday_race",
+      "object": "xuehua",
+      "text": "鸽子拿第一那天，正好是你爸爸十岁生日，他说那是他收到过最好的生日礼物。",
+      "tags": [
+        "爸爸",
+        "鸽子",
+        "生日"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_xuehua",
+      "subject": "zhiming",
+      "predicate": "pigeon_name",
+      "object": "xuehua",
+      "text": "白的那只叫雪花，是你爷爷的心头肉，下雨天都要抱进屋里。",
+      "tags": [
+        "鸽子",
+        "名字"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_huihui",
+      "subject": "zhiming",
+      "predicate": "pigeon_name",
+      "object": "huihui",
+      "text": "还有一只灰的叫灰灰，胆子小，从来飞不远，比赛一回都没去过。",
+      "tags": [
+        "鸽子",
+        "名字"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_trophy",
+      "subject": "zhiming",
+      "predicate": "trophy",
+      "object": "鸽子",
+      "text": "鸽子拿了第一，鸽协发了个小铜奖杯，你爷爷天天擦，比擦自行车还勤。",
+      "tags": [
+        "爷爷",
+        "鸽子",
+        "奖杯"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_meiqiu",
+      "subject": "nainai",
+      "predicate": "pet_name",
+      "object": "meiqiu",
+      "text": "我们家养过一只黑猫，叫煤球，黑得晚上只看得见两只眼睛。",
+      "tags": [
+        "猫",
+        "宠物",
+        "名字"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_fish",
+      "subject": "meiqiu",
+      "predicate": "stole",
+      "object": "咸鱼",
+      "text": "过年腌的咸鱼挂在窗口，年年被我们家那只猫叼走一条，你爷爷拿着扫帚追了半条弄堂。",
+      "tags": [
+        "宠物",
+        "咸鱼",
+        "过年",
+        "好笑"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_meiqiu_sewing",
+      "subject": "meiqiu",
+      "predicate": "naps_on",
+      "object": "sewing",
+      "text": "那只猫最爱趴在缝纫机上睡觉，我一踩踏板它就跳下来瞪我。",
+      "tags": [
+        "宠物",
+        "缝纫机"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_mom_born",
+      "subject": "xiaohong",
+      "predicate": "born",
+      "object": "yonganli",
+      "year": 1974,
+      "text": "你姑姑晓红是1974年生的，正好是你爷爷当上小组长的第二年。她是我们家老大，生下来哭声比谁都响。",
+      "tags": [
+        "姑姑",
+        "家人",
+        "出生"
+      ],
+      "salience": 5
+    },
+    {
+      "id": "f_mom_school",
+      "subject": "xiaohong",
+      "predicate": "school",
+      "object": "大学",
+      "text": "你姑姑是我们家第一个大学生，考上大学那天，我高兴得哭了一晚上。",
+      "tags": [
+        "姑姑",
+        "上学"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_weidong_born",
+      "subject": "weidong",
+      "predicate": "born",
+      "object": "yonganli",
+      "year": 1977,
+      "text": "你爸爸卫东是1977年生的，我们家老二，从小胖乎乎的，弄堂里都喊他小胖。",
+      "tags": [
+        "爸爸",
+        "家人",
+        "出生"
+      ],
+      "revealed_by": [
+        "photo_album"
+      ],
+      "veiled": "你爸爸卫东是我们家老二，从小胖乎乎的，弄堂里都喊他小胖。哪年生的？哎哟，就在嘴边上……相册里有他的满月照，背面写着呢。",
+      "salience": 4
+    },
+    {
+      "id": "f_yonganli",
+      "subject": "nainai",
+      "predicate": "lived_in",
+      "object": "yonganli",
+      "text": "结了婚我们就住进永安里的亭子间，一间小屋子，一住就是二十多年，你姑姑和你爸爸都是在那儿长大的。",
+      "tags": [
+        "家",
+        "住",
+        "弄堂"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_newflat",
+      "subject": "nainai",
+      "predicate": "moved_to",
+      "object": "guangming",
+      "year": 1995,
+      "text": "1995年，香港回归前两年，厂里分了新房，我们搬到光明新村，住上了带煤气、带抽水马桶的楼房。",
+      "tags": [
+        "家",
+        "住",
+        "搬家",
+        "新房"
+      ],
+      "salience": 4
+    },
+    {
+      "id": "f_hk",
+      "subject": "nainai",
+      "predicate": "watched",
+      "object": "plate",
+      "year": 1997,
+      "text": "1997年香港回归那天晚上，我们一家坐在新房子里守着电视看交接，你爷爷还特地买了个纪念盘。",
+      "tags": [
+        "电视",
+        "纪念盘",
+        "大事"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_tv",
+      "subject": "nainai",
+      "predicate": "bought",
+      "object": "tv",
+      "year": 1983,
+      "text": "1983年家里买了第一台黑白电视，正好赶上第一届春节联欢晚会，左邻右舍都挤到我们家来看。",
+      "misremembers": 1982,
+      "tags": [
+        "电视",
+        "春晚",
+        "大事"
+      ],
+      "salience": 5
+    },
+    {
+      "id": "f_colortv",
+      "subject": "nainai",
+      "predicate": "bought",
+      "object": "colortv",
+      "year": 1990,
+      "text": "1990年开亚运会，家里换了彩电，你爷爷说看比赛就得看彩色的。",
+      "tags": [
+        "电视",
+        "彩电",
+        "亚运会"
+      ],
+      "confusable_with": [
+        "f_tv"
+      ],
+      "disambiguator": "第一台 / 黑白的",
+      "salience": 3
+    },
+    {
+      "id": "f_phone",
+      "subject": "nainai",
+      "predicate": "installed",
+      "object": "phone",
+      "year": 1993,
+      "text": "1993年家里装了电话，是你爷爷托人排了大半年才排上的，铃一响全家都抢着接。",
+      "tags": [
+        "电话",
+        "大事"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_phone_ptr",
+      "subject": "nainai",
+      "predicate": "phone_number",
+      "object": "phone",
+      "text": "家里的电话号码？我哪记得住，打出去都是你爷爷拨。你爸爸在冰箱门上贴过通讯录，电话机上也贴着号码条呢。",
+      "tags": [
+        "电话",
+        "号码",
+        "pointer"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_phone_number",
+      "subject": "nainai",
+      "predicate": "phone_number",
+      "object": 3721,
+      "text": "家里电话号码的最后四位是3721。",
+      "tags": [
+        "电话",
+        "号码"
+      ],
+      "salience": 3
+    },
+    {
+      "id": "f_router",
+      "subject": "nainai",
+      "predicate": "wifi_setup",
+      "object": "router",
+      "text": "家里这个上网的盒子是你爸爸装的，便条也是他写的，说怕我记不住，其实我是真记不住。",
+      "tags": [
+        "meta",
+        "上网"
+      ],
+      "salience": 2
+    }
+  ],
+  "anchors": [
+    {
+      "id": "a_wedding",
+      "phrase": "你爷爷把缝纫机扛回家的第二年",
+      "resolves_to_year": 1972,
+      "via_fact_ids": [
+        "f_sewing"
+      ],
+      "source": "family"
+    },
+    {
+      "id": "a_mom",
+      "phrase": "你爷爷当上小组长的第二年",
+      "resolves_to_year": 1974,
+      "via_fact_ids": [
+        "f_leader"
+      ],
+      "source": "family"
+    },
+    {
+      "id": "a_race",
+      "phrase": "你爸爸过十岁生日那年",
+      "resolves_to_year": 1987,
+      "via_fact_ids": [
+        "f_weidong_born",
+        "f_race_age"
+      ],
+      "source": "family"
+    },
+    {
+      "id": "a_flat",
+      "phrase": "香港回归前两年",
+      "resolves_to_year": 1995,
+      "via_fact_ids": [
+        "f_hk"
+      ],
+      "source": "public"
+    },
+    {
+      "id": "a_retire",
+      "phrase": "北京开奥运会的前一年",
+      "resolves_to_year": 2007,
+      "via_fact_ids": [
+        "f_beijing"
+      ],
+      "source": "public"
+    }
+  ],
+  "stories": [
+    {
+      "id": "s_fish",
+      "title": "煤球和咸鱼",
+      "fact_ids": [
+        "f_fish",
+        "f_meiqiu"
+      ],
+      "text": "有一年除夕，那只猫叼着咸鱼跳上屋顶，正好落在你爷爷的鸽棚边上，鸽子扑啦啦全飞了，你爷爷一手扫帚一手鸽食，在屋顶上站了半个钟头，下来的时候一身的鸽子毛。"
+    },
+    {
+      "id": "s_hat",
+      "title": "西湖里的帽子",
+      "fact_ids": [
+        "f_trip"
+      ],
+      "text": "结婚旅行那回，你爷爷在西湖边非要摆个神气的样子照相，一阵风把他的帽子吹进湖里，他追到岸边，差点自己也下去了。照片上他那个表情啊，我笑了一辈子。"
+    },
+    {
+      "id": "s_tv",
+      "title": "挤满一屋子的春晚",
+      "fact_ids": [
+        "f_tv"
+      ],
+      "text": "头一回看春晚，屋里挤了二十几个人，小孩坐地上，大人站凳子上，你爷爷把天线举了一晚上，手都举麻了，第二天还跟人吹他看得最清楚。"
+    }
+  ],
+  "colour": [
+    {
+      "id": "c_knees",
+      "about": [
+        "nainai"
+      ],
+      "text": "奶奶的膝盖比天气预报还准，一酸就要下雨。"
+    },
+    {
+      "id": "c_tea",
+      "about": [
+        "nainai"
+      ],
+      "text": "我喝茶要喝滚烫的，凉了就没味道了。"
+    },
+    {
+      "id": "c_tin",
+      "about": [
+        "nainai"
+      ],
+      "text": "那个蓝色的饼干铁盒啊，饼干早吃光了，现在装的全是针线纽扣，你可别指望打开有吃的。"
+    },
+    {
+      "id": "c_mahjong",
+      "about": [
+        "guifen"
+      ],
+      "text": "张阿姨打麻将手气好得很，我跟她打从来没赢过，她还老说让着我。"
+    },
+    {
+      "id": "c_snore",
+      "about": [
+        "zhiming"
+      ],
+      "text": "你爷爷打呼噜像拖拉机，我听了一辈子，他不打我反倒睡不着。"
+    },
+    {
+      "id": "c_cup",
+      "about": [
+        "zhiming"
+      ],
+      "text": "你爷爷喝茶非要用他那个掉了漆的搪瓷缸子，给他买新杯子他都不用。"
+    },
+    {
+      "id": "c_chess_cheat",
+      "about": [
+        "zhiming"
+      ],
+      "text": "你爷爷下棋输了就说手滑，手滑了一辈子。"
+    },
+    {
+      "id": "c_mom_temper",
+      "about": [
+        "xiaohong"
+      ],
+      "text": "你姑姑小时候脾气犟得很，跟你爷爷一模一样，说一不二。"
+    },
+    {
+      "id": "c_weidong_eat",
+      "about": [
+        "weidong"
+      ],
+      "text": "你爸爸小时候吃饭最快，一碗饭三口就没了，我都怕他噎着。"
+    },
+    {
+      "id": "c_cat_stare",
+      "about": [
+        "meiqiu"
+      ],
+      "text": "那只猫看人的眼神，跟居委会主任一样，什么都要管。"
+    },
+    {
+      "id": "c_pigeon_coo",
+      "about": [
+        "xuehua"
+      ],
+      "text": "天一亮鸽子就咕咕叫，比闹钟还准，想睡懒觉都不行。"
+    },
+    {
+      "id": "c_dumpling",
+      "about": [
+        "nainai"
+      ],
+      "text": "包馄饨奶奶一个钟头能包两百个，你姑姑学了一辈子也没学会。"
+    },
+    {
+      "id": "c_radio",
+      "about": [
+        "zhiming"
+      ],
+      "text": "你爷爷听评弹听得摇头晃脑，我一个字也听不懂，他说我没文化。"
+    }
+  ],
+  "parts": [
+    {
+      "id": "fish_cat",
+      "kind": "word",
+      "line": "偷咸鱼的那只",
+      "slot": {
+        "fact_id": "f_meiqiu",
+        "field": "object",
+        "transform": "pinyin"
+      },
+      "hops": 0,
+      "note_facts": [
+        "f_fish"
+      ],
+      "separate": [
+        [
+          "f_fish",
+          "f_meiqiu"
+        ]
+      ],
+      "nudges": [
+        "过年那条咸鱼啊，年年被叼走。你问问奶奶是谁干的好事。",
+        "相册第一页就是那个小偷，你去瞧瞧。"
+      ]
+    },
+    {
+      "id": "best_pigeon",
+      "kind": "word",
+      "line": "爷爷最得意的那只鸽子",
+      "smudged": "爷爷最得意的那只████",
+      "slot": {
+        "fact_id": "f_xuehua",
+        "field": "object",
+        "transform": "pinyin"
+      },
+      "hops": 0,
+      "decoys": [
+        "f_huihui"
+      ],
+      "note_facts": [
+        "f_race"
+      ],
+      "separate": [
+        [
+          "f_race",
+          "f_xuehua"
+        ],
+        [
+          "f_trophy",
+          "f_xuehua"
+        ]
+      ],
+      "nudges": [
+        "你爷爷的鸽子里，就一只拿过第一名，你问问是哪只。",
+        "柜子上那个小铜奖杯，就是那只鸽子挣来的。"
+      ]
+    },
+    {
+      "id": "honeymoon",
+      "kind": "word",
+      "line": "我们结婚旅行去的地方",
+      "slot": {
+        "fact_id": "f_trip",
+        "field": "object",
+        "transform": "pinyin"
+      },
+      "hops": 0,
+      "decoys": [
+        "f_beijing"
+      ],
+      "note_facts": [
+        "f_trip"
+      ],
+      "nudges": [
+        "结婚那会儿，我们出去玩了三天，你爷爷还丢了顶帽子。你问问奶奶去的哪儿。"
+      ]
+    },
+    {
+      "id": "first_meet",
+      "kind": "word",
+      "line": "爷爷和我头一回见面的地方",
+      "smudged": "爷爷和我头一回████的地方",
+      "slot": {
+        "fact_id": "f_met",
+        "field": "object",
+        "transform": "pinyin"
+      },
+      "hops": 0,
+      "decoys": [
+        "f_park"
+      ],
+      "note_facts": [
+        "f_met"
+      ],
+      "nudges": [
+        "我跟你爷爷是张阿姨介绍的，你问问头一回在哪儿见的面。"
+      ]
+    },
+    {
+      "id": "bike_brand",
+      "kind": "word",
+      "line": "家里第一辆自行车的牌子",
+      "smudged": "家里第一辆████的牌子",
+      "slot": {
+        "fact_id": "f_bikefactory",
+        "field": "object",
+        "transform": "pinyin"
+      },
+      "hops": 0,
+      "decoys": [
+        "f_fenghuang"
+      ],
+      "note_facts": [
+        "f_bike"
+      ],
+      "separate": [
+        [
+          "f_bike",
+          "f_bikefactory"
+        ]
+      ],
+      "nudges": [
+        "家里第一辆自行车，是你爷爷厂里自己出的。你问问他在哪个厂上班。"
+      ]
+    },
+    {
+      "id": "tv_home",
+      "kind": "word",
+      "line": "第一次看春晚时住的地方",
+      "smudged": "第一次看████时住的地方",
+      "slot": {
+        "fact_id": "f_yonganli",
+        "field": "object",
+        "transform": "pinyin"
+      },
+      "hops": 0,
+      "decoys": [
+        "f_newflat"
+      ],
+      "note_facts": [
+        "f_tv"
+      ],
+      "separate": [
+        [
+          "f_tv",
+          "f_yonganli"
+        ],
+        [
+          "f_tv",
+          "f_newflat"
+        ]
+      ],
+      "nudges": [
+        "我们家搬过一回家，你问问奶奶两个家都住了多少年。",
+        "头一回看春晚，屋里挤满了邻居。你问问那年家里买了什么。"
+      ]
+    },
+    {
+      "id": "hummed_song",
+      "kind": "word",
+      "line": "爷爷天天哼的那首歌",
+      "smudged": "爷爷天天哼的那首██",
+      "slot": {
+        "fact_id": "f_song",
+        "field": "object",
+        "transform": "pinyin",
+        "hidden": true
+      },
+      "hops": 1,
+      "needs_room": true,
+      "note_facts": [
+        "f_song_ptr"
+      ],
+      "nudges": [
+        "那首歌啊，调子我会哼，歌名就是想不起来。电视柜上那盒磁带，你去看看。",
+        "邓丽君的歌，你们年轻人也会唱吧？三个字的。"
+      ]
+    },
+    {
+      "id": "wedding_year",
+      "kind": "number",
+      "line": "我们办喜酒那年",
+      "slot": {
+        "fact_id": "f_wedding",
+        "field": "year",
+        "transform": "none",
+        "requires_anchor": "a_wedding"
+      },
+      "hops": 1,
+      "decoys": [
+        "f_met",
+        "f_sewing"
+      ],
+      "note_facts": [
+        "f_wedding"
+      ],
+      "separate": [
+        [
+          "f_wedding",
+          "f_sewing"
+        ]
+      ],
+      "nudges": [
+        "你爷爷为了娶我，先扛了台缝纫机回来。你问问那是哪年的事。",
+        "柜子上的结婚照，背面有你爷爷写的字。"
+      ]
+    },
+    {
+      "id": "aunt_born",
+      "kind": "number",
+      "line": "你姑姑出生那年",
+      "slot": {
+        "fact_id": "f_mom_born",
+        "field": "year",
+        "transform": "none",
+        "requires_anchor": "a_mom"
+      },
+      "hops": 1,
+      "decoys": [
+        "f_weidong_born"
+      ],
+      "note_facts": [
+        "f_mom_born"
+      ],
+      "separate": [
+        [
+          "f_mom_born",
+          "f_leader"
+        ]
+      ],
+      "nudges": [
+        "你爷爷当上小组长的第二年，家里就添了你姑姑。你问问他哪年当的小组长。"
+      ]
+    },
+    {
+      "id": "tv_year",
+      "kind": "number",
+      "line": "家里买第一台电视那年",
+      "slot": {
+        "fact_id": "f_tv",
+        "field": "year",
+        "transform": "none"
+      },
+      "hops": 0,
+      "decoys": [
+        "f_colortv"
+      ],
+      "note_facts": [
+        "f_tv"
+      ],
+      "nudges": [
+        "家里第一台电视，那可是件大事，你问问奶奶。"
+      ]
+    },
+    {
+      "id": "flat_year",
+      "kind": "number",
+      "line": "我们搬进新楼那年",
+      "slot": {
+        "fact_id": "f_newflat",
+        "field": "year",
+        "transform": "none",
+        "requires_anchor": "a_flat"
+      },
+      "hops": 1,
+      "decoys": [
+        "f_phone"
+      ],
+      "note_facts": [
+        "f_newflat"
+      ],
+      "separate": [
+        [
+          "f_newflat",
+          "f_hk"
+        ]
+      ],
+      "nudges": [
+        "搬新家没两年，就赶上香港回归了。电视旁边那个纪念盘，你看看是哪年的。"
+      ]
+    },
+    {
+      "id": "retire_year",
+      "kind": "number",
+      "line": "爷爷退休那年",
+      "smudged": "爷爷████那年",
+      "slot": {
+        "fact_id": "f_retire",
+        "field": "year",
+        "transform": "none",
+        "requires_anchor": "a_retire"
+      },
+      "hops": 1,
+      "note_facts": [
+        "f_retire"
+      ],
+      "separate": [
+        [
+          "f_retire",
+          "f_beijing"
+        ]
+      ],
+      "nudges": [
+        "你爷爷退休第二年，就去北京看奥运会了。你问问他哪年去的北京。"
+      ]
+    },
+    {
+      "id": "phone_digits",
+      "kind": "number",
+      "line": "家里电话号码的后四位",
+      "smudged": "家里████号码的后四位",
+      "slot": {
+        "fact_id": "f_phone_number",
+        "field": "object",
+        "transform": "none",
+        "hidden": true
+      },
+      "hops": 1,
+      "needs_room": true,
+      "note_facts": [
+        "f_phone_ptr"
+      ],
+      "nudges": [
+        "电话号码我是真记不住。电话机上贴着号码条，冰箱门上你爸爸也贴过通讯录，你去找找。"
+      ]
+    },
+    {
+      "id": "race_year",
+      "kind": "number",
+      "line": "鸽子比赛拿第一那年",
+      "smudged": "鸽子████拿第一那年",
+      "slot": {
+        "fact_id": "f_race",
+        "field": "year",
+        "transform": "none",
+        "requires_anchor": "a_race"
+      },
+      "hops": 2,
+      "needs_room": true,
+      "note_facts": [
+        "f_race"
+      ],
+      "separate": [
+        [
+          "f_race",
+          "f_race_age"
+        ],
+        [
+          "f_weidong_born",
+          "f_race_age"
+        ]
+      ],
+      "nudges": [
+        "鸽子拿第一那天，正好是你爸爸过十岁生日。你问问爸爸哪年生的。",
+        "你爸爸的满月照在相册里，背面写着年份呢。"
+      ]
+    },
+    {
+      "id": "bigfish_year",
+      "kind": "number",
+      "line": "爷爷钓到大青鱼那年",
+      "smudged": "爷爷钓到大████那年",
+      "slot": {
+        "fact_id": "f_bigfish",
+        "field": "year",
+        "transform": "none",
+        "hidden": true
+      },
+      "hops": 2,
+      "needs_room": true,
+      "note_facts": [
+        "f_bigfish"
+      ],
+      "separate": [
+        [
+          "f_bigfish",
+          "f_mom_born"
+        ]
+      ],
+      "nudges": [
+        "你爷爷那条大青鱼啊，厂报还登了，剪报他就夹在钓竿上。",
+        "厂报上他是跟你姑姑一起照的，你姑姑那会儿还是个小姑娘。"
+      ]
+    }
+  ],
+  "tiers": {
+    "easy": {
+      "points": [
+        1,
+        2
+      ],
+      "max_part": 1,
+      "room": "none"
+    },
+    "medium": {
+      "points": [
+        2,
+        4
+      ],
+      "room": "required",
+      "smudge": true,
+      "max_part": 2
+    },
+    "hard": {
+      "points": [
+        3,
+        99
+      ],
+      "min_top_part": 3,
+      "smudge": true,
+      "suffixes": [
+        "!"
+      ]
+    }
+  },
+  "topics": [
+    {
+      "id": "nainai",
+      "label": "奶奶您自己",
+      "kind": "person",
+      "facts": [
+        "f_born",
+        "f_sister",
+        "f_factory",
+        "f_award",
+        "f_braid",
+        "f_hongshao",
+        "f_dance",
+        "f_cookie"
+      ]
+    },
+    {
+      "id": "zhiming",
+      "label": "爷爷",
+      "kind": "person",
+      "match": [
+        "爷爷",
+        "老陈",
+        "陈志明"
+      ],
+      "facts": [
+        "f_met",
+        "f_park",
+        "f_sewing",
+        "f_bikefactory",
+        "f_bike",
+        "f_leader",
+        "f_chess",
+        "f_fish_hobby",
+        "f_bigfish",
+        "f_retire",
+        "f_beijing"
+      ]
+    },
+    {
+      "id": "xiaohong",
+      "label": "姑姑",
+      "kind": "person",
+      "match": [
+        "晓红",
+        "姑姑"
+      ],
+      "facts": [
+        "f_mom_born",
+        "f_mom_school"
+      ]
+    },
+    {
+      "id": "weidong",
+      "label": "爸爸",
+      "kind": "person",
+      "match": [
+        "卫东",
+        "爸爸",
+        "小胖"
+      ],
+      "facts": [
+        "f_weidong_born",
+        "f_tape",
+        "f_race_age",
+        "f_router"
+      ]
+    },
+    {
+      "id": "yumei",
+      "label": "姨奶奶玉梅",
+      "kind": "person",
+      "match": [
+        "玉梅",
+        "姨奶奶"
+      ],
+      "facts": [
+        "f_sister"
+      ]
+    },
+    {
+      "id": "guifen",
+      "label": "张阿姨",
+      "kind": "person",
+      "match": [
+        "张阿姨"
+      ],
+      "facts": [
+        "f_dance",
+        "f_met",
+        "f_fenghuang"
+      ]
+    },
+    {
+      "id": "pets",
+      "label": "家里养过的小动物",
+      "kind": "pet",
+      "facts": [
+        "f_meiqiu",
+        "f_pigeons",
+        "f_xuehua",
+        "f_huihui"
+      ]
+    },
+    {
+      "id": "meiqiu",
+      "label": "煤球",
+      "kind": "pet",
+      "match": [
+        "煤球"
+      ],
+      "facts": [
+        "f_meiqiu",
+        "f_fish",
+        "f_meiqiu_sewing"
+      ]
+    },
+    {
+      "id": "pigeons",
+      "label": "爷爷的鸽子",
+      "kind": "pet",
+      "match": [
+        "鸽子",
+        "鸽棚"
+      ],
+      "facts": [
+        "f_pigeons",
+        "f_race",
+        "f_xuehua",
+        "f_huihui",
+        "f_trophy"
+      ]
+    },
+    {
+      "id": "xuehua",
+      "label": "雪花",
+      "kind": "pet",
+      "match": [
+        "雪花"
+      ],
+      "facts": [
+        "f_xuehua",
+        "f_race"
+      ]
+    },
+    {
+      "id": "huihui",
+      "label": "灰灰",
+      "kind": "pet",
+      "match": [
+        "灰灰"
+      ],
+      "facts": [
+        "f_huihui"
+      ]
+    },
+    {
+      "id": "homes",
+      "label": "住过的家",
+      "kind": "place",
+      "facts": [
+        "f_yonganli",
+        "f_newflat"
+      ]
+    },
+    {
+      "id": "yonganli",
+      "label": "永安里",
+      "kind": "place",
+      "match": [
+        "永安里"
+      ],
+      "facts": [
+        "f_yonganli"
+      ]
+    },
+    {
+      "id": "guangming",
+      "label": "光明新村",
+      "kind": "place",
+      "match": [
+        "光明新村",
+        "新楼"
+      ],
+      "facts": [
+        "f_newflat"
+      ]
+    },
+    {
+      "id": "hangzhou",
+      "label": "杭州",
+      "kind": "place",
+      "match": [
+        "杭州"
+      ],
+      "facts": [
+        "f_trip"
+      ]
+    },
+    {
+      "id": "waitan",
+      "label": "外滩",
+      "kind": "place",
+      "match": [
+        "外滩"
+      ],
+      "facts": [
+        "f_met"
+      ]
+    },
+    {
+      "id": "beijing",
+      "label": "北京",
+      "kind": "place",
+      "match": [
+        "北京",
+        "天安门"
+      ],
+      "facts": [
+        "f_beijing"
+      ]
+    },
+    {
+      "id": "dianshan",
+      "label": "淀山湖",
+      "kind": "place",
+      "match": [
+        "淀山湖"
+      ],
+      "facts": [
+        "f_bigfish"
+      ]
+    },
+    {
+      "id": "wedding",
+      "label": "喜酒",
+      "kind": "event",
+      "match": [
+        "喜酒",
+        "结婚",
+        "办酒"
+      ],
+      "facts": [
+        "f_wedding",
+        "f_sewing",
+        "f_trip"
+      ]
+    },
+    {
+      "id": "tv",
+      "label": "第一台电视",
+      "kind": "thing",
+      "match": [
+        "电视",
+        "春晚"
+      ],
+      "facts": [
+        "f_tv",
+        "f_colortv"
+      ]
+    },
+    {
+      "id": "hk",
+      "label": "香港回归",
+      "kind": "event",
+      "match": [
+        "香港回归",
+        "纪念盘"
+      ],
+      "facts": [
+        "f_hk"
+      ]
+    },
+    {
+      "id": "phone",
+      "label": "家里的电话",
+      "kind": "thing",
+      "match": [
+        "电话",
+        "号码"
+      ],
+      "facts": [
+        "f_phone",
+        "f_phone_ptr"
+      ]
+    },
+    {
+      "id": "bike",
+      "label": "自行车",
+      "kind": "thing",
+      "match": [
+        "自行车"
+      ],
+      "facts": [
+        "f_bike",
+        "f_bikefactory",
+        "f_fenghuang"
+      ]
+    },
+    {
+      "id": "sewing",
+      "label": "缝纫机",
+      "kind": "thing",
+      "match": [
+        "缝纫机"
+      ],
+      "facts": [
+        "f_sewing",
+        "f_meiqiu_sewing"
+      ]
+    },
+    {
+      "id": "song",
+      "label": "爷爷哼的歌",
+      "kind": "thing",
+      "match": [
+        "邓丽君",
+        "磁带",
+        "哼"
+      ],
+      "facts": [
+        "f_song_ptr",
+        "f_tape"
+      ]
+    },
+    {
+      "id": "fishing",
+      "label": "钓鱼",
+      "kind": "event",
+      "match": [
+        "钓鱼",
+        "青鱼"
+      ],
+      "facts": [
+        "f_fish_hobby",
+        "f_bigfish"
+      ]
+    },
+    {
+      "id": "factory",
+      "label": "奶奶的厂",
+      "kind": "place",
+      "match": [
+        "国棉二厂",
+        "棉纺厂",
+        "奖状"
+      ],
+      "facts": [
+        "f_factory",
+        "f_award"
+      ]
+    },
+    {
+      "id": "wifi",
+      "label": "上网的事",
+      "kind": "thing",
+      "facts": [
+        "f_router"
+      ]
+    }
+  ],
+  "start_topics": [
+    "nainai",
+    "zhiming",
+    "xiaohong",
+    "weidong",
+    "pets",
+    "homes",
+    "wifi"
+  ]
+}

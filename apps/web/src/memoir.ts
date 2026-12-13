@@ -41,10 +41,17 @@ export function memoirOf(grandma: string, store = storage): { heard: number; tot
   return { heard: keys.length, total: Math.max(book.total, keys.length), lines: [...new Set(Object.values(book.lines))].reverse() };
 }
 
-/** The Grandma whose memoir has the most in it, for the title screen (undefined before any is heard). */
-export function fullestMemoir(store = storage): { name: string; heard: number; total: number } | undefined {
+/** Whether a Grandma's name is written the way a page in this language writes it (奶奶 in Chinese, Rosie in English). */
+export const speaksLang = (name: string, lang: string) => /\p{Script=Han}/u.test(name) === (lang === "zh-CN");
+
+/**
+ * The Grandma whose memoir has the most in it, for the title screen (undefined before any is heard). With a
+ * language, only the Grandmas a visit in it can reach: the Chinese title shows 奶奶's memoir, not Rosie's.
+ */
+export function fullestMemoir(store = storage, lang?: string): { name: string; heard: number; total: number } | undefined {
   let best: { name: string; heard: number; total: number } | undefined;
   for (const name of Object.keys(readMemoir(store))) {
+    if (lang && !speaksLang(name, lang)) continue;
     const m = memoirOf(name, store);
     if (m.heard && (!best || m.heard > best.heard)) best = { name, heard: m.heard, total: m.total };
   }

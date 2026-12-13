@@ -109,7 +109,7 @@ describe("topic cards (API)", () => {
     const text = await res.text();
     const tiers = NotesResponse.parse(JSON.parse(text)).tiers;
     expect(tiers.map((t) => t.difficulty)).toEqual(["easy", "medium", "hard"]);
-    const world = [...data.worlds.values()][0]!;
+    const world = data.worlds.get("rosie")!;
     expect(tiers.reduce((n, t) => n + t.notes, 0)).toBe(world.recipes.length);
     expect(text).not.toMatch(/sock thief|honeymoon/);
     for (const pw of ["Biscuit1961", "Maple412", "Sparrow1977", "Marge1958", "1963", "1972"]) expect(text).not.toContain(pw);
@@ -120,7 +120,7 @@ describe("topic cards (API)", () => {
 describe("note-line cards need a hop (iteration 56, review F1)", () => {
   it("asking a note line's card never hands over that part of the password", async () => {
     const { slotAnswers } = await import("@gwp/engine");
-    const world = [...data.worlds.values()][0]!;
+    const world = data.worlds.get("rosie")!;
     const leaks: string[] = [];
     for (const recipe of world.recipes) {
       const answers = slotAnswers(world, recipe);

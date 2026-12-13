@@ -22,6 +22,10 @@ describe("her memoir across visits (docs/14 P9)", () => {
     remember("Rosie", 47, ["ma"], "x", s);
     remember("王秀兰", 12, ["m1", "m2"], "y", s);
     expect(fullestMemoir(s)).toEqual({ name: "王秀兰", heard: 2, total: 12 });
+    // A Chinese page shows only a Chinese-speaking Grandma's memoir, an English page only an English one's.
+    remember("Rosie", 40, ["k1"], "Biscuit stole socks.", s);
+    expect(fullestMemoir(s, "zh-CN")?.name).toBe("王秀兰");
+    expect(fullestMemoir(s, "en")?.name).toBe("Rosie");
     s.setItem("gwp-memoir", "not json");
     expect(memoirOf("Rosie", s).heard).toBe(0);
   });

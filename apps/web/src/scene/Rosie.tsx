@@ -13,6 +13,10 @@ import { useSettings } from "../settings.ts";
 import { materialFor } from "./materials.ts";
 
 const URL = "/models/house/grandma.glb";
+/** 奶奶: the same rig dressed in her own clothes (art/blender/grandma.py --style nainai, docs/17). */
+const NAINAI_URL = "/models/house/grandma_nainai.glb";
+/** Which Grandma model a world uses. */
+export const grandmaModelUrl = (worldId: string | undefined) => (worldId === "nainai" ? NAINAI_URL : URL);
 const LID_OPEN = -0.45;
 const LID_CLOSED = 1.45;
 
@@ -69,7 +73,7 @@ function Steam({ on }: { on: boolean }) {
 }
 
 export function Rosie({ seat }: { seat: Object3D | null }) {
-  const gltf = useGLTF(URL);
+  const gltf = useGLTF(useGame((s) => grandmaModelUrl(s.scene?.world_id)));
   const reduced = useSettings((s) => s.calmCamera);
   const model = useMemo(() => {
     const m = gltf.scene.clone(true);
@@ -94,7 +98,10 @@ export function Rosie({ seat }: { seat: Object3D | null }) {
     for (const p of PARTS) out[p] = model.getObjectByName(p);
     const rest = new Map<Object3D, { q: Quaternion; p: Vector3; s: Vector3 }>();
     for (const o of Object.values(out)) if (o) rest.set(o, { q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() });
-    return { ...out, rest };
+    // Each model's lids rest at their own open angle (奶奶's narrower eyes, a little slanted: 12-12). Order ZYX keeps x
+    // the lid's own hinge under the slant, so a blink closes along the eye instead of cutting across it (12-13).
+    const lidRest = (o?: Object3D) => (o ? new Euler().setFromQuaternion(o.quaternion, "ZYX") : new Euler(LID_OPEN, 0, 0, "ZYX"));
+    return { ...out, rest, lidL: lidRest(out.EyelidL), lidR: lidRest(out.EyelidR) };
   }, [model]);
   const cup = parts.Teacup;
 
@@ -222,9 +229,9 @@ export function Rosie({ seat }: { seat: Object3D | null }) {
     let close = Math.max(s.blink, s.drowsy);
     if (s.mood === "fond" && s.talking > 0) close = Math.max(close, 0.45);
     if (s.mood === "laugh" && s.moodTime < 1.5) close = Math.max(close, 0.6);
-    const lid = lerp(LID_OPEN, LID_CLOSED, clamp(close, 0, 1));
-    parts.EyelidL?.rotation.set(lid, 0, 0);
-    parts.EyelidR?.rotation.set(lid, 0, 0);
+    const shut = clamp(close, 0, 1);
+    parts.EyelidL?.rotation.set(lerp(parts.lidL.x, LID_CLOSED, shut), parts.lidL.y, parts.lidL.z, "ZYX");
+    parts.EyelidR?.rotation.set(lerp(parts.lidR.x, LID_CLOSED, shut), parts.lidR.y, parts.lidR.z, "ZYX");
 
     // mouth: syllable flaps while she talks (the Godot UI sent one per typed syllable; here a rhythm)
     if (s.talking > 0) {
@@ -304,4 +311,3 @@ export function Rosie({ seat }: { seat: Object3D | null }) {
   );
 }
 
-useGLTF.preload(URL);

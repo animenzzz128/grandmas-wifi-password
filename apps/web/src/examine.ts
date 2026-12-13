@@ -7,7 +7,12 @@ export type ExamineViews = { kind: "sides"; labels: string[] } | { kind: "pages"
 const VIEWS: Record<string, ExamineViews> = {
   WeddingPhoto: { kind: "sides", labels: ["examine.front", "examine.back"] },
   PhotoAlbum: { kind: "pages", count: 3 },
+  // 奶奶's album (docs/17): four spreads, see ALBUMS in scene/photos.ts.
+  Album: { kind: "pages", count: 4 },
 };
+
+/** The photo albums that open to pages in the close-up (Rosie's, 奶奶's). */
+export const isAlbum = (node: string) => node === "PhotoAlbum" || node === "Album";
 
 export function viewsFor(node: string): ExamineViews {
   return VIEWS[node] ?? null;

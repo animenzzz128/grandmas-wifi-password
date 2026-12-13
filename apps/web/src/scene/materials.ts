@@ -164,24 +164,70 @@ function wallpaper() {
   );
 }
 
-function fabric(o: { color: string; sheen?: number; weave?: number; pattern?: boolean }) {
+/**
+ * Woven cloth. `pattern` adds a print: "dots" (Rosie's curtains) or "floral", the small-flower cotton (碎花布) of
+ * 奶奶's curtains and cushions (docs/17): five-petal flowers in two colours, staggered, with a leaf beside each.
+ */
+function fabric(o: { color: string; sheen?: number; weave?: number; pattern?: boolean | "floral"; flower?: string; flower2?: string }) {
   const m = new MeshPhysicalMaterial({ roughness: 0.9, specularIntensity: 0.25, sheen: o.sheen ?? 0.55, sheenRoughness: 0.55, sheenColor: new Color(o.color).lerp(new Color("#ffffff"), 0.4) });
   return patch(
     m,
     {
-      uniforms: { color: { value: lin(o.color) }, weave_scale: { value: o.weave ?? 520 }, pattern: { value: o.pattern ? 1 : 0 } },
+      uniforms: {
+        color: { value: lin(o.color) },
+        weave_scale: { value: o.weave ?? 520 },
+        pattern: { value: o.pattern === "floral" ? 2 : o.pattern ? 1 : 0 },
+        flower: { value: lin(o.flower ?? "#c0392b") },
+        flower2: { value: lin(o.flower2 ?? "#2e5c9a") },
+      },
       body: /* glsl */ `
         vec2 uv = plane_uv(wpos, wnrm);
         float w = sin(uv.x * weave_scale) * sin(uv.y * weave_scale);
         float mott = fbm(uv * 6.0);
         vec3 c = color * (0.88 + 0.08 * w + 0.16 * (mott - 0.5));
-        if (pattern > 0.5) {
+        if (pattern > 1.5) {
+          vec2 g = uv / 0.045;
+          g.x += step(1.0, mod(floor(g.y), 2.0)) * 0.5;
+          vec2 cell = floor(g);
+          vec2 q = fract(g) - 0.5;
+          float r = length(q);
+          float a = atan(q.y, q.x) + hash12(cell) * 6.28;
+          float petal = 0.2 + 0.09 * cos(5.0 * a);
+          float f = 1.0 - smoothstep(petal - 0.03, petal, r);
+          vec3 fc = hash12(cell + 7.0) > 0.5 ? flower : flower2;
+          vec2 lq = q - vec2(0.26, -0.22);
+          float leaf = 1.0 - smoothstep(0.07, 0.09, length(lq * vec2(1.0, 2.2)));
+          c = mix(c, vec3(0.30, 0.48, 0.28), leaf * 0.85);
+          c = mix(c, fc, f * 0.9);
+          c = mix(c, vec3(0.95, 0.85, 0.35), (1.0 - smoothstep(0.035, 0.05, r)) * f);
+        } else if (pattern > 0.5) {
           vec2 q = fract(uv / 0.07) - 0.5;
           c = mix(c, vec3(0.95, 0.9, 0.82), (1.0 - smoothstep(0.1, 0.14, length(q))) * 0.7);
         }
         albedo = c;`,
     },
     "fabric",
+  );
+}
+
+/** 水磨石: grey cement with chips of white, black and rust marble, polished (奶奶's sills and kitchen floor). */
+function terrazzo() {
+  const m = new MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+  return patch(
+    m,
+    {
+      uniforms: {},
+      body: /* glsl */ `
+        vec2 uv = plane_uv(wpos, wnrm) / 0.018;
+        vec3 c = vec3(0.47, 0.45, 0.42) * (0.92 + 0.12 * fbm(uv * 0.2));
+        vec2 cell = floor(uv);
+        vec2 q = fract(uv) - 0.5 + (vec2(hash12(cell), hash12(cell + 3.1)) - 0.5) * 0.5;
+        float h = hash12(cell + 11.0);
+        float chip = 1.0 - smoothstep(0.16 + 0.14 * h, 0.2 + 0.14 * h, length(q * vec2(1.0, 1.0 + h)));
+        vec3 cc = h < 0.45 ? vec3(0.82, 0.8, 0.76) : h < 0.7 ? vec3(0.08, 0.08, 0.08) : h < 0.85 ? vec3(0.45, 0.16, 0.08) : vec3(0.6, 0.58, 0.55);
+        albedo = mix(c, cc, chip);`,
+    },
+    "terrazzo",
   );
 }
 
@@ -473,6 +519,65 @@ function build(key: string): Material | null {
       return wood({ light: "#7d5232", dark: "#4a2c17", varnish: 0, rough: 0.7, grain: 30 });
     case "wallpaper":
       return wallpaper();
+    // 奶奶's home (docs/17, art/blender/room_nainai.py)
+    case "jacket_navy":
+      return fabric({ color: "#36456f", sheen: 0.5, weave: 380 });
+    case "fabric_trousers":
+      return fabric({ color: "#26262b", sheen: 0.35, weave: 800 });
+    case "cloth_shoe":
+      return fabric({ color: "#141414", sheen: 0.3, weave: 1200 });
+    case "sole_white":
+      return std("#ece8dc", 0.8);
+    case "knit_camel":
+      return knit({ color: "#b48553" });
+    case "frog_knot":
+      return std("#1a213b", 0.6, { sheen: 0.4, sheenColor: "#6a7aa8" });
+    case "hair_grey":
+      return std("#a9a9ad", 0.45, { sheen: 0.6, sheenColor: "#ffffff", sheenRoughness: 0.4 });
+    case "glass_cup":
+      return std("#eef6f2", 0.05, { transparent: true, opacity: 0.28, side: DoubleSide, depthWrite: false, specularIntensity: 0.8 });
+    case "tea_green":
+      return std("#b19a3a", 0.03, { clearcoat: 1, transparent: true, opacity: 0.85 });
+    case "tea_leaf":
+      return std("#5f7a2c", 0.5);
+    case "wood_floor_red":
+      return wood({ light: "#a8573a", dark: "#7a3624", planks: true, grain: 55, varnish: 0.4, rough: 0.48, warp: 0.4 });
+    case "wood_chestnut":
+      return wood({ light: "#a35c33", dark: "#62301a", varnish: 0.6 });
+    case "bamboo":
+      return wood({ light: "#dcc07e", dark: "#ad8c4e", varnish: 0.45, grain: 90 });
+    case "rattan":
+      return fabric({ color: "#c79d5f", sheen: 0.25, weave: 260 });
+    case "fabric_floral":
+      return fabric({ color: "#efe4cf", sheen: 0.3, weave: 700, pattern: "floral", flower: "#c8463a", flower2: "#3f6aa8" });
+    case "fabric_pad":
+      return fabric({ color: "#9a3b2f", sheen: 0.4, weave: 500, pattern: "floral", flower: "#f0d36a", flower2: "#f4efe2" });
+    case "fabric_blue":
+      return fabric({ color: "#405784", sheen: 0.45, weave: 600 });
+    case "limewash":
+      return std("#efeadf", 0.95);
+    case "paint_green":
+      return std("#94b9a3", 0.3, { clearcoat: 0.5, clearcoatRoughness: 0.4 });
+    case "paint_green_dark":
+      return std("#2f5b46", 0.35, { clearcoat: 0.4 });
+    case "paint_maroon":
+      return std("#6b2517", 0.32, { clearcoat: 0.6, clearcoatRoughness: 0.3 });
+    case "enamel_white":
+      return std("#f2f1ec", 0.18, { clearcoat: 1 });
+    case "enamel_red":
+      return std("#b5281b", 0.2, { clearcoat: 1 });
+    case "plastic_grey":
+      return std("#3b3c40", 0.35, { clearcoat: 0.3 });
+    case "mirror":
+      return std("#e4ebef", 0.03, { metalness: 1 });
+    case "tile_white":
+      return std("#f2f2ee", 0.15, { clearcoat: 0.7 });
+    case "terrazzo":
+      return terrazzo();
+    case "brick_grey":
+      return std("#8f8b84", 0.95);
+    case "lampshade_green":
+      return std("#2c6a45", 0.25, { clearcoat: 1, side: DoubleSide });
     case "fabric_rose":
       return fabric({ color: "#a2525a", sheen: 0.6 });
     case "fabric_green":
@@ -553,6 +658,19 @@ function build(key: string): Material | null {
       return new MeshBasicMaterial({ color: new Color("#2bff6a").multiplyScalar(2.5) });
     case "skin":
       return std("#eebda4", 0.55, { sheen: 0.4, sheenColor: "#ffd0c0", sheenRoughness: 0.6 });
+    // 奶奶 (12-12): warmer skin, dark brown eyes, grey brows, a quieter lip, tortoiseshell glasses.
+    case "skin_cn":
+      return std("#e9bf9c", 0.55, { sheen: 0.35, sheenColor: "#ffd8bc", sheenRoughness: 0.6 });
+    case "skin_blush_cn":
+      return std("#e3a48c", 0.6, { sheen: 0.3, sheenColor: "#ffc8b0" });
+    case "iris_brown":
+      return std("#2a1a12", 0.05, { clearcoat: 1 });
+    case "brow_grey":
+      return std("#6b6866", 0.6);
+    case "lip_cn":
+      return std("#a8655e", 0.45);
+    case "frame_tortoise":
+      return std("#4a2c18", 0.3, { clearcoat: 0.8 });
     case "skin_blush":
       return std("#ec9c90", 0.6, { sheen: 0.3, sheenColor: "#ffc0b0" });
     case "stocking":

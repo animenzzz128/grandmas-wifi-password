@@ -44,6 +44,8 @@ export interface PersonSpec {
   gown?: string;
   /** A suit jacket's skirt over the hips in this colour. */
   jacket?: string;
+  /** A man with his head shaved close (爷爷 at West Lake, his hat in the lake): no hair cap. */
+  bald?: boolean;
 }
 
 const mat = (color: string, rough = 0.85) => new MeshStandardMaterial({ color, roughness: rough, flatShading: true });
@@ -81,7 +83,9 @@ export function buildPerson(bodySrc: Object3D, hairSrc: Object3D, spec: PersonSp
     return m ? hairMaterial(m, spec.hair) : mat(spec.hair);
   })();
   const headPos = head.getWorldPosition(new Vector3());
-  if (spec.man) {
+  if (spec.bald) {
+    // nothing on top
+  } else if (spec.man) {
     // Short hair: a cap over the crown instead of the long parted style.
     const cap = new Mesh(new SphereGeometry(0.105, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat);
     cap.scale.set(0.98, 0.9, 1.1);

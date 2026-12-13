@@ -382,8 +382,9 @@ describe("Daily Grandma (GDD §5)", () => {
     const app = dailyApp("2026-11-20T09:00:00Z");
     const daily = async () => DailyInfo.parse(await (await app.request("/api/daily")).json());
     // Today's note comes from the part bank (docs/15): its answer, from the data.
-    const world = [...data.worlds.values()][0]!;
-    const answer = slotParts(world, recipeById(world, dailyPick(data.worlds.values(), new Date("2026-11-20T09:00:00Z"))!.recipeId)!);
+    // The English daily is Rosie's (each language has its own; see "a daily per language" below).
+    const world = data.worlds.get("rosie")!;
+    const answer = slotParts(world, recipeById(world, dailyPick([world], new Date("2026-11-20T09:00:00Z"))!.recipeId)!);
     const visit = async (questions: number, solve: boolean) => {
       const run = RunView.parse(JSON.parse((await post(app, "/api/runs", { daily: true })).text));
       for (let i = 0; i < questions; i++) await post(app, `/api/runs/${run.runId}/ask`, { text: "Tell me about your garden" });
@@ -400,6 +401,21 @@ describe("Daily Grandma (GDD §5)", () => {
     // Ordinary visits never count toward the daily.
     await post(app, "/api/runs", { difficulty: "easy" });
     expect((await daily()).stats?.finished).toBe(3);
+  });
+
+  it("a daily per language: English players get Rosie, Chinese players 奶奶, and each counts only its own", async () => {
+    const app = dailyApp("2026-11-20T09:00:00Z");
+    const en = DailyInfo.parse(await (await app.request("/api/daily")).json());
+    const zh = DailyInfo.parse(await (await app.request("/api/daily?lang=zh-CN")).json());
+    expect(en.grandma.nickname).toBe("Rosie");
+    expect(zh.grandma.name).toBe("周玉兰");
+    expect(zh.number).toBe(en.number);
+    const zhRun = RunView.parse(JSON.parse((await post(app, "/api/runs", { daily: true, lang: "zh-CN" })).text));
+    expect(zhRun.note.text).toMatch(/\p{Script=Han}/u);
+    expect(zhRun.daily).toBe(en.number);
+    // 奶奶's notes are a pool of their own, so the two dailies are different puzzles.
+    const enRun = RunView.parse(JSON.parse((await post(app, "/api/runs", { daily: true })).text));
+    expect(enRun.note.text).not.toMatch(/\p{Script=Han}/u);
   });
 
   it("marks daily visits in the turn logs (for npm run stats)", async () => {

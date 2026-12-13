@@ -133,6 +133,45 @@ export function worldVocabulary(world: GrandmaWorld): { numbers: Set<number>; na
   return { numbers, names };
 }
 
+/**
+ * Common surnames, for spotting a made-up name in a Chinese reply. Left out on purpose: characters that start
+ * everyday words right before a title ("于是", "地方", "经常", "马上" is fine since 马 needs a title right after).
+ */
+const SURNAMES = "李王张刘陈杨赵黄周吴徐孙胡朱高林何郭马罗梁宋郑谢韩唐冯董萧程曹袁邓许傅沈曾彭吕苏卢蒋蔡贾丁魏薛叶阎余潘杜戴夏钟汪田任姜范姚谭廖邹熊陆郝孔白崔康毛邱秦史顾侯邵孟段钱汤尹黎乔贺赖龚";
+/** What people are called after their surname: "王阿姨", "李师傅", "张老师". */
+const TITLES = "阿姨|叔叔|大爷|大妈|大婶|婶子|婶婶|师傅|老师|大姐|大哥|伯伯|伯母|医生|主任|厂长|书记|同志|大夫|奶奶|爷爷|老太|老头";
+/** "老王", "小李", but only as a whole word: "小孙子" and "老高兴" aren't names. */
+const AFTER_NICKNAME = "，。！？、；：…“”\"'）)的家说和跟呢啊呀吧他她也就是还都在来去又跑";
+const ZH_NAME_PATTERNS = [
+  new RegExp(`[${SURNAMES}](?:${TITLES})`, "gu"),
+  new RegExp(`[老小][${SURNAMES}](?=[${AFTER_NICKNAME}]|$)`, "gu"),
+  // "名叫X", "小名叫X", "名字是X": the name itself, up to two or three characters.
+  /(?<=(?:名叫|名字叫|名字是|小名叫|大名叫|小名是|大名是))\p{Script=Han}{2,3}/gu,
+];
+
+/**
+ * Names in a Chinese reply that appear nowhere in her world: Chinese has no capitals, so this looks for the ways
+ * people are named ("王阿姨", "老李", "名叫秀英") and checks each against everything the world itself says.
+ * It catches the common inventions; the eval's judge still does the thorough job.
+ */
+export function inventedChineseNames(world: GrandmaWorld, reply: string): string[] {
+  const known = [
+    world.profile.name,
+    world.profile.nickname ?? "",
+    world.profile.hometown,
+    ...world.profile.verbal_tics,
+    ...(world.profile.small_talk ?? []),
+    ...world.entities.flatMap((e) => [e.name, ...(e.aliases ?? [])]),
+    ...world.facts.flatMap((f) => [f.text, f.veiled ?? ""]),
+    ...(world.anchors ?? []).map((a) => a.phrase),
+    ...(world.stories ?? []).map((s) => s.text),
+    ...(world.colour ?? []).map((c) => c.text),
+  ].join("\n");
+  const found = new Set<string>();
+  for (const re of ZH_NAME_PATTERNS) for (const m of reply.matchAll(re)) if (!known.includes(m[0])) found.add(m[0]);
+  return [...found];
+}
+
 /** "nineteen seventy-seven" and friends. */
 const SPELLED_YEAR = /\bnineteen[- ](twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/i;
 
@@ -183,8 +222,12 @@ export function validateReply(world: GrandmaWorld, out: GrandmaOutput, ctx: Vali
   const zhYears = chineseDigitRuns(reply).flatMap((r) => (r.length === 4 ? [Number(r)] : r.length === 2 ? [1900 + Number(r), 2000 + Number(r)] : []));
   if (zhYears.some((y) => ctx.hiddenYears.has(y))) errors.push("said a hidden year in Chinese digits; give it only by its time phrase");
 
+  // Chinese has no capitals: names are found by how people are named instead ("王阿姨", "老李").
+  if (zh) {
+    const made = inventedChineseNames(world, reply);
+    if (made.length) errors.push(`names not in Grandma's world: ${made.join("、")}; only use people from your memories`);
+  }
   // Capitalized words that aren't sentence-initial must be known names.
-  // (Chinese names have no capitals, so a Chinese reply's names are left to the prompt and the eval's judge.)
   const unknown = new Set<string>();
   for (const sentence of sentences(reply)) {
     const words = sentence.match(/[A-Za-z][A-Za-z'-]*/g) ?? [];

@@ -1,6 +1,8 @@
 /**
  * Sounds made in code with WebAudio: no audio files, so nothing to license or download.
- * - babble(): Grandma's voice as soft syllable blips (pitch by mood), instead of synthetic speech.
+ * - babble(): Grandma's voice as soft syllable blips (pitch by mood), instead of synthetic speech. A Grandma with
+ *   a syllable sprite (奶奶: /voice/nainai/grains.wav, cut from her own recordings) babbles in quick, high syllables of
+ *   her own voice, one per character, the way villagers talk in Animal Crossing (docs/17).
  *   Bad TTS hurt other LLM-NPC games; blips carry tone without the uncanny valley.
  * - chime(): small UI cues (notebook entry, router success/failure).
  * - snore(): one soft snore while she dozes (GDD §8.3).
@@ -96,12 +98,113 @@ const VOICE: Record<string, { pitch: number; gap: number; lilt: number }> = {
   sleepy: { pitch: 210, gap: 0.11, lilt: 0.08 },
 };
 
-/** Grandma "says" a line: one blip per syllable-ish, capped so long replies don't drone on. */
-export function babble(text: string, mood = "happy") {
+/** A Grandma's syllables: one decoded sprite and each syllable's [start, length] in seconds. */
+interface Grains {
+  buffer: AudioBuffer;
+  grains: [number, number][];
+}
+const grainSets = new Map<string, Promise<Grains | null>>();
+
+/** Load a Grandma's syllable sprite once (null when she has none: then the plain blips). */
+export function loadGrains(grandma: string, doFetch: typeof fetch = fetch): Promise<Grains | null> {
+  let p = grainSets.get(grandma);
+  if (!p) {
+    p = (async () => {
+      const c = audio();
+      if (!c) return null;
+      const base = `/voice/${encodeURIComponent(grandma)}/`;
+      const res = await doFetch(base + "grains.json");
+      if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return null;
+      const meta = (await res.json()) as { file: string; grains: [number, number][] };
+      const wav = await doFetch(base + meta.file);
+      if (!wav.ok) return null;
+      return { buffer: await c.decodeAudioData(await wav.arrayBuffer()), grains: meta.grains };
+    })().catch(() => null);
+    grainSets.set(grandma, p);
+  }
+  return p;
+}
+
+/** Pace and pitch of the syllables by mood (playback rate: higher is quicker and squeakier). */
+const GRAIN_RATE: Record<string, number> = { happy: 1.6, teasing: 1.7, nostalgic: 1.35, confused: 1.55, suspicious: 1.4, worried: 1.45, sleepy: 1.2 };
+
+/**
+ * The syllables to say for a line: one per Chinese character, one per word of Latin letters, one per digit; a
+ * short rest at a comma, a longer one at the end of a sentence. Exported for tests.
+ */
+export function syllables(text: string): (string | "," | ".")[] {
+  const out: (string | "," | ".")[] = [];
+  for (const m of text.matchAll(/\p{Script=Han}|[A-Za-z]+|\d|[，、,；;：:]|[。！？!?…]+|\./gu)) {
+    const t = m[0];
+    if (/^[，、,；;：:]$/.test(t)) out.push(",");
+    else if (/^[。！？!?….]+$/.test(t)) out.push(".");
+    else out.push(t);
+  }
+  return out;
+}
+
+/** Babble a line in a Grandma's own syllables. Returns how long it lasts (seconds), 0 if nothing played. */
+function babbleGrains(c: AudioContext, set: Grains, text: string, mood: string): number {
+  const rate = GRAIN_RATE[mood] ?? GRAIN_RATE.happy!;
+  const units = syllables(text);
+  const said = units.filter((u) => u !== "," && u !== ".").length;
+  const cap = 34;
+  const asks = /[?？]\s*$/.test(text);
+  let at = c.currentTime + 0.04;
+  let n = 0;
+  for (const u of units) {
+    if (u === ",") {
+      at += 0.09;
+      continue;
+    }
+    if (u === ".") {
+      at += 0.2;
+      continue;
+    }
+    if (n >= cap) break;
+    let h = 0;
+    for (const ch of u) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+    const [start, len] = set.grains[h % set.grains.length]!;
+    const src = c.createBufferSource();
+    src.buffer = set.buffer;
+    // A little wobble per syllable, and up at the end of a question.
+    const lift = asks && n >= Math.min(said, cap) - 2 ? 1.12 : 1;
+    src.playbackRate.value = rate * lift * (0.94 + ((h >> 8) % 13) / 100);
+    const dur = Math.min(len, 0.09);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.9, at + 0.008);
+    g.gain.setValueAtTime(0.9, at + (dur / src.playbackRate.value) * 0.7);
+    g.gain.linearRampToValueAtTime(0, at + dur / src.playbackRate.value);
+    src.connect(g).connect(channel(c, "voice"));
+    src.start(at, start + Math.max(0, (len - dur) / 2), dur);
+    at += 0.072 + ((h >> 4) % 5) / 400;
+    n++;
+  }
+  return n ? at - c.currentTime : 0;
+}
+
+/** Grandma's syllable sprite, once loaded (so babble() can stay synchronous). */
+let grainsNow: { grandma: string; set: Grains } | null = null;
+/** Make a Grandma's syllables the ones babble() uses (null: the plain blips). */
+export async function selectGrains(grandma: string | null) {
+  if (!grandma) return void (grainsNow = null);
+  const set = await loadGrains(grandma);
+  grainsNow = set ? { grandma, set } : null;
+}
+
+/**
+ * Grandma "says" a line: in her own syllables when she has them (奶奶), else one blip per syllable-ish; capped so
+ * long replies don't drone on. Returns how long it lasts (seconds).
+ */
+export function babble(text: string, mood = "happy"): number {
   const c = audio();
-  if (!c) return;
+  if (!c) return 0;
+  if (grainsNow) return babbleGrains(c, grainsNow.set, text, mood);
   const v = VOICE[mood] ?? VOICE.happy!;
-  const words = text.split(/\s+/).filter(Boolean).length;
+  // Words, or Chinese characters (two to a blip): Chinese has no spaces between words.
+  const han = (text.match(/\p{Script=Han}/gu) ?? []).length;
+  const words = text.split(/\s+/).filter(Boolean).length + Math.ceil(han / 2);
   const count = Math.min(26, Math.max(3, Math.round(words * 1.2)));
   let seed = text.length;
   const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
@@ -113,6 +216,7 @@ export function babble(text: string, mood = "happy") {
     if (/[.!?]/.test(text) && i > 0 && i % 9 === 0) at += 0.12; // a breath between sentences
   }
   if (mood === "confused") tone(c, at, v.pitch, 0.12, 0.03, "triangle", v.pitch * 1.4, "voice"); // rising "hm?"
+  return at - c.currentTime;
 }
 
 let noise: AudioBuffer | null = null;

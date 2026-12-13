@@ -9,6 +9,7 @@
  *   node tools/design-grandma-voice.mjs                  three previews -> var/voice-design/*.mp3; listen to them
  *   node tools/design-grandma-voice.mjs --description "..."   same, with your own description
  *   node tools/design-grandma-voice.mjs --save <generated_voice_id>   keep one; prints the line for .env
+ *   add --lang zh to any of these for 奶奶 (docs/17): a Mandarin voice, saved as ELEVENLABS_VOICE_ID_ZH
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -34,11 +35,26 @@ const SAMPLE =
   "Now where was I... oh yes, your grandpa. He was always losing his reading glasses, and they were right on top of his head the whole time. " +
   "Goodness, I do go on. Ask me anything you like, dear.";
 
+// 奶奶 (周玉兰, docs/17): a Shanghai grandmother born in 1949. Voice Design takes an English description; the sample
+// is what she says, in Mandarin, so the previews are in the language she'll speak.
+const DESCRIPTION_ZH =
+  "An elderly Chinese grandmother in her late seventies from Shanghai, speaking standard Mandarin with a light Shanghai accent. " +
+  "Warm, chatty and a little teasing, laughs at her own jokes. A slightly thin, gently wavering older voice with soft breathiness " +
+  "and an unhurried pace, like a real grandmother telling stories to her grandchild over hot tea. Natural and homely, not a news anchor.";
+
+const SAMPLE_ZH =
+  "哎哟，乖囡你来啦！快坐快坐，外面冷吧？桌上有桃酥，奶奶都数过了，别以为我不知道。" +
+  "我跟你讲，你爷爷那个人啊，年轻的时候在屋顶上养了十几只鸽子，天一亮就上去喂，比上班还准时。" +
+  "哎，你看我，一说起来就停不下来。你想问什么就问吧。";
+
 const args = process.argv.slice(2);
 const flag = (name) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
+const zh = flag("--lang") === "zh";
+const NAME = zh ? "Grandma Nainai (Chinese)" : "Grandma Rosie";
+const ENV_LINE = zh ? "ELEVENLABS_VOICE_ID_ZH" : "ELEVENLABS_VOICE_ID";
 
 async function call(path, body) {
   const res = await fetch(`https://api.elevenlabs.io${path}`, {
@@ -57,21 +73,21 @@ async function call(path, body) {
 const saveId = flag("--save");
 if (saveId) {
   const saved = await call("/v1/text-to-voice", {
-    voice_name: "Grandma Rosie",
-    voice_description: flag("--description") ?? DESCRIPTION,
+    voice_name: NAME,
+    voice_description: flag("--description") ?? (zh ? DESCRIPTION_ZH : DESCRIPTION),
     generated_voice_id: saveId,
   });
-  console.log(`Saved. Add this line to .env, then restart the server:\n\nELEVENLABS_VOICE_ID=${saved.voice_id}\n`);
+  console.log(`Saved. Add this line to .env, then restart the server:\n\n${ENV_LINE}=${saved.voice_id}\n`);
 } else {
-  const description = flag("--description") ?? DESCRIPTION;
-  console.log("Designing three previews of Grandma's voice (this takes a little while)...");
-  const out = await call("/v1/text-to-voice/design", { voice_description: description, text: SAMPLE });
+  const description = flag("--description") ?? (zh ? DESCRIPTION_ZH : DESCRIPTION);
+  console.log(`Designing three previews of ${zh ? "奶奶" : "Grandma"}'s voice (this takes a little while)...`);
+  const out = await call("/v1/text-to-voice/design", { voice_description: description, text: zh ? SAMPLE_ZH : SAMPLE });
   const dir = join(root, "var", "voice-design");
   mkdirSync(dir, { recursive: true });
   out.previews.forEach((p, i) => {
-    const file = join(dir, `preview-${i + 1}.mp3`);
+    const file = join(dir, `${zh ? "zh-" : ""}preview-${i + 1}.mp3`);
     writeFileSync(file, Buffer.from(p.audio_base_64, "base64"));
-    console.log(`  ${i + 1}. ${file}\n     keep it with: node tools/design-grandma-voice.mjs --save ${p.generated_voice_id}`);
+    console.log(`  ${i + 1}. ${file}\n     keep it with: node tools/design-grandma-voice.mjs ${zh ? "--lang zh " : ""}--save ${p.generated_voice_id}`);
   });
   console.log("\nListen to the files, then save the one that sounds most like Grandma. Not happy? Run again (each run differs), or pass --description.");
 }

@@ -10,6 +10,7 @@ import {
   checkGuessParts,
   containsAllSlots,
   hasSelfCorrection,
+  inventedChineseNames,
   isRude,
   isSmallTalk,
   leakForms,
@@ -164,6 +165,17 @@ describe("the validator on Chinese replies", () => {
   it("allows only her marked slip, in Chinese", () => {
     expect(validateReply(waipo, out("1982年……不对，是1983年，家里买了第一台黑白电视。", ["f_tv"]), ctx)).toEqual([]);
     expect(validateReply(waipo, out("1990年……不对，是1983年，家里买了第一台黑白电视。", ["f_tv"]), ctx).length).toBeGreaterThan(0);
+  });
+
+  it("catches a made-up name the ways Chinese names people, and lets her own people through", () => {
+    expect(inventedChineseNames(waipo, "隔壁的王阿姨天天来串门。")).toEqual(["王阿姨"]);
+    expect(inventedChineseNames(waipo, "老李家的狗可凶了，小赵也怕它。")).toEqual(["老李", "小赵"]);
+    expect(inventedChineseNames(waipo, "那只猫名叫秀英。")).toEqual(["秀英"]);
+    expect(validateReply(waipo, out("厂里的刘师傅教我踩缝纫机。"), ctx).join()).toMatch(/names not in Grandma's world: 刘师傅/);
+    // Her own people, and words that only look like names.
+    expect(inventedChineseNames(waipo, "那只猫叫小花，你外公姓陈，你妈妈叫陈小梅。")).toEqual([]);
+    expect(inventedChineseNames(waipo, "我的小孙子最乖，外婆老高兴了，于是马上去小胡同买菜。")).toEqual([]);
+    expect(inventedChineseNames(waipo, "老师说你小时候最爱吃糖。")).toEqual([]);
   });
 
   it("an English Grandma still wants English", () => {

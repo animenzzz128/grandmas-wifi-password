@@ -71,7 +71,8 @@ export function Art({ item, highlight = false, detail }: { item: Item; highlight
   if (item.shape === "figure") return safe(<GrandmaModel size={item.size} highlight={highlight} />);
   if (!art) return box;
   if (art.kind === "none") return null;
-  if (art.kind === "handmade") return safe(<Handmade name={art.name} size={item.size} highlight={highlight} detail={detail} />);
+  const painted = "sign" in item && item.sign ? { ...detail, sign: item.sign } : detail;
+  if (art.kind === "handmade") return safe(<Handmade name={art.name} size={item.size} highlight={highlight} detail={painted} />);
   return safe(<GltfModel spec={art} size={item.size} position={item.position} highlight={highlight} />);
 }
 

@@ -20,6 +20,8 @@ export function loadEnv(): Env {
 export interface Config {
   port: number;
   grandmaModel: string;
+  /** GRANDMA_MODEL_ZH: the model for the Chinese Grandma (奶奶). Unset: she uses grandmaModel too. */
+  grandmaModelZh: string | undefined;
   grandmaMode: "llm" | "mock";
   apiKey: string | undefined;
   /** Who the key belongs to: an OpenRouter key (sk-or-…) goes to OpenRouter, anything else to Anthropic. */
@@ -38,7 +40,12 @@ export interface Config {
   /** GOATCOUNTER_CODE: page-view counting with GoatCounter (https://<code>.goatcounter.com). Off unless set. */
   goatcounter: string | undefined;
   /** Grandma's spoken voice (ElevenLabs). Off unless both a key and a voice id are set. */
-  voice: { apiKey: string; voiceId: string; model: string; dailyChars: number } | undefined;
+  voice: { apiKey: string; voiceId: string; voiceIdZh?: string; model: string; dailyChars: number } | undefined;
+  /**
+   * GRANDMA_VOICE_ZH=openrouter: 奶奶 reads her model-written replies in her own cloned voice through OpenRouter (the
+   * same key as her brain), each new line kept in her library (var/voice/nainai) so it's paid for once (12-13).
+   */
+  voiceZh: { apiKey: string; model: string; refAudio: string; refText: string; dailyChars: number } | undefined;
   dataDir: string;
   varDir: string;
   webDist: string;
@@ -64,6 +71,10 @@ export function readConfig(env: Env = process.env, dotenv: Env = {}, argv: reado
     // API_PORT, not PORT: dev tools and hosts often inject PORT for the web server.
     port: Number(get("API_PORT") || 8787),
     grandmaModel: provider === "openrouter" ? openRouterModel(model) : model,
+    grandmaModelZh: (() => {
+      const zh = get("GRANDMA_MODEL_ZH");
+      return zh ? (provider === "openrouter" ? openRouterModel(zh) : zh) : undefined;
+    })(),
     grandmaMode: mode === "mock" ? "mock" : apiKey ? "llm" : "mock",
     apiKey,
     provider,
@@ -79,7 +90,17 @@ export function readConfig(env: Env = process.env, dotenv: Env = {}, argv: reado
       const key = dotenv.ELEVENLABS_API_KEY || (get("GRANDMA_VOICE") === "elevenlabs" ? env.ELEVENLABS_API_KEY : undefined);
       const voiceId = get("ELEVENLABS_VOICE_ID");
       if (!key || !voiceId || get("GRANDMA_VOICE") === "browser") return undefined;
-      return { apiKey: key, voiceId, model: get("ELEVENLABS_MODEL") || "eleven_flash_v2_5", dailyChars: Number(get("VOICE_DAILY_CHARS") || 3000) };
+      // 奶奶's own voice (docs/17); the default model, Flash v2.5, speaks Mandarin too.
+      const voiceIdZh = get("ELEVENLABS_VOICE_ID_ZH") || undefined;
+      return { apiKey: key, voiceId, ...(voiceIdZh ? { voiceIdZh } : {}), model: get("ELEVENLABS_MODEL") || "eleven_flash_v2_5", dailyChars: Number(get("VOICE_DAILY_CHARS") || 3000) };
+    })(),
+    voiceZh: (() => {
+      if (get("GRANDMA_VOICE_ZH") !== "openrouter" || !apiKey || provider !== "openrouter") return undefined;
+      // Her cloning clip: the first 22.5 s of her reference recording (cloning takes at most 30 s) and its words.
+      const ref = join(REPO_ROOT, "apps/server/voices/nainai");
+      if (!existsSync(`${ref}-clone.wav`) || !existsSync(`${ref}.json`)) return undefined;
+      const refText = (JSON.parse(readFileSync(`${ref}.json`, "utf8")) as { clone_text?: string }).clone_text ?? "";
+      return { apiKey, model: get("GRANDMA_VOICE_ZH_MODEL") || "fish-audio/s2.1-pro", refAudio: `${ref}-clone.wav`, refText, dailyChars: Number(get("VOICE_DAILY_CHARS_ZH") || 3000) };
     })(),
     dataDir: join(REPO_ROOT, "data"),
     varDir: get("VAR_DIR") || join(REPO_ROOT, "var"),

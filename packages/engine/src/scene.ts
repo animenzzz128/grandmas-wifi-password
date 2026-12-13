@@ -48,6 +48,8 @@ const Interactable = Prop.extend({
   view: z.string().optional(),
   /** SERVER-ONLY: which of Grandma's facts this object brings to mind when shown to her. */
   fact_ids: z.array(z.string()).optional(),
+  /** What is painted on it, for a sign the client draws (the house-number sign: Rosie's "4  2", 奶奶's "…里"). */
+  sign: z.string().optional(),
 });
 
 export const SceneManifest = z.strictObject({
@@ -67,6 +69,13 @@ export const SceneManifest = z.strictObject({
   model: z.string().optional(),
   /** Camera views, the first one the overview. */
   views: z.array(View).optional(),
+  /**
+   * Which generated photo (apps/web photos.ts) each picture frame in the room model shows, by frame node. Without
+   * it, Rosie's family photos. Every Grandma hangs her own family on the walls (docs/17).
+   */
+  photos: z.record(z.string(), z.string()).optional(),
+  /** What falls past the window: snow at Rosie's (the default), nothing in a Shanghai winter. */
+  weather: z.enum(["snow", "clear"]).optional(),
   props: z.array(Prop),
   interactables: z.array(Interactable),
 });

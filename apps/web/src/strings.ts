@@ -23,7 +23,10 @@ const TABLES: Record<UiLang, Record<string, string>> = { en: en.ui, "zh-CN": zh.
 /** The UI language, fixed for this page load: switching it reloads the page (switchLang), so no text is half-changed. */
 export const uiLang: UiLang = useSettings.getState().lang;
 const ui: Record<string, string> = { ...en.ui, ...TABLES[uiLang] };
-if (typeof document !== "undefined") document.documentElement.lang = uiLang;
+if (typeof document !== "undefined") {
+  document.documentElement.lang = uiLang;
+  if (uiLang !== "en" && ui.title) document.title = ui.title; // "奶奶的Wi-Fi密码" in the tab
+}
 
 /** Change the UI language: save it, drop any ?lang= from the address (it would win again), reload. */
 export function switchLang(lang: UiLang) {
@@ -33,6 +36,12 @@ export function switchLang(lang: UiLang) {
   history.replaceState(null, "", url);
   location.reload();
 }
+
+/**
+ * The Grandma a visit goes to: each language has its own (奶奶 only understands Chinese, Rosie English), so the
+ * Chinese strings are written for 奶奶's house and the English ones for Rosie's (docs/17).
+ */
+export const grandmaFor = (lang: UiLang) => (lang === "zh-CN" ? "nainai" : "rosie");
 
 /** Whether a UI string exists (for optional lines, such as Grandma's reaction to an object). */
 export function hasString(key: string): boolean {

@@ -158,7 +158,7 @@ function TitleScreen() {
   const [step, setStep] = useState<"home" | "pick">("home");
   const [panel, setPanel] = useState<"settings" | "howto" | null>(null);
   const [firstVisit] = useState(() => !hasVisited());
-  const [memoir] = useState(() => fullestMemoir());
+  const [memoir] = useState(() => fullestMemoir(undefined, uiLang));
   return (
     <div className="title-screen over-room">
       {panel && (
@@ -200,7 +200,7 @@ function TitleScreen() {
               {t("lang.switch")}
             </button>
           </div>
-          {health && import.meta.env.DEV && <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: health.model ?? "" })}</div>}
+          {health && import.meta.env.DEV && <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: (uiLang === "zh-CN" && health.modelZh) || health.model || "" })}</div>}
           {health?.degraded && <p className="device-note">{t(`mode.degraded.${health.degraded}`)}</p>}
           {error && <div className="error">{error}</div>}
         </div>

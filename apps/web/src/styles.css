@@ -215,6 +215,9 @@ details.controls summary { cursor: pointer; text-decoration: underline; }
 .examine-stage .examine-canvas { position: absolute !important; inset: 0; cursor: grab; touch-action: none; }
 .examine-stage .examine-canvas:active { cursor: grabbing; }
 .examine-hint { position: absolute; left: 8px; bottom: 6px; font-size: 12px; opacity: 0.7; pointer-events: none; }
+/* Turn over and straighten, on the picture itself (12-12). */
+.examine-tools { position: absolute; right: 8px; bottom: 6px; display: flex; gap: 6px; }
+.examine-tools button { padding: 4px 10px; font-size: 13px; background: rgba(42, 32, 24, 0.72); color: #f3e6cf; border-color: rgba(243, 230, 207, 0.45); }
 .examine-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .examine-text p { line-height: 1.45; }
 .examine-tabs { display: flex; align-items: center; gap: 8px; }

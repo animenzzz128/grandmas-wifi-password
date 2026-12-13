@@ -20,6 +20,7 @@ import {
   validationContext,
   forgetful,
   seenObjects,
+  worldLang,
 } from "@gwp/engine";
 import type { GrandmaOutput, GrandmaWorld, Recipe, RunState, TurnInput, GrandmaLines } from "@gwp/engine";
 
@@ -44,6 +45,8 @@ export interface BrainResult {
 export interface GrandmaBrain {
   mode: "llm" | "mock";
   model?: string;
+  /** The Chinese Grandma's own model, when it differs (BrainOptions.modelZh). */
+  readonly modelZh?: string;
   reply(args: ReplyArgs): Promise<BrainResult>;
 }
 
@@ -55,6 +58,11 @@ export interface BrainOptions {
   effort?: "low" | "medium" | "high";
   /** "full" (config A, default): every memory, cached. "retrieval" (config B): the memories picked for this turn. */
   context?: "full" | "retrieval";
+  /**
+   * The model for a Chinese Grandma (奶奶), when it should differ from `model`: GRANDMA_MODEL_ZH (docs/17). Claude isn't
+   * offered to mainland China, and a Chinese-first model such as DeepSeek costs about the same per turn.
+   */
+  modelZh?: string;
 }
 
 const GrandmaReply = z.object({
@@ -156,6 +164,15 @@ export class LlmBrain implements GrandmaBrain {
     return withValidation(args, (a, priorErrors) => this.generate(a, priorErrors), this.options.validate ?? true);
   }
 
+  get modelZh(): string | undefined {
+    return this.options.modelZh;
+  }
+
+  /** Which model answers for this Grandma: her language's own when one is set. */
+  modelFor(world: Pick<GrandmaWorld, "profile">): string {
+    return this.options.modelZh && worldLang(world).startsWith("zh") ? this.options.modelZh : this.model;
+  }
+
   private async generate(args: ReplyArgs, priorErrors: string[]) {
     const year = new Date().getFullYear();
     const messages: Anthropic.MessageParam[] = buildMessages(args.run.history, args.input, args.run.stamina, 6, args.world.profile.verbal_tics);
@@ -168,7 +185,7 @@ export class LlmBrain implements GrandmaBrain {
     }
     try {
       const response = await this.client.messages.parse({
-        model: this.model,
+        model: this.modelFor(args.world),
         // A reply is at most 700 characters (~200 tokens) plus its JSON; 1000 leaves room and halves the worst case.
         max_tokens: 1000,
         // Low effort keeps latency down; the eval will measure whether quality holds (technical design §5.3).
