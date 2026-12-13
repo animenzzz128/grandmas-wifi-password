@@ -48,6 +48,8 @@ const Interactable = Prop.extend({
   view: z.string().optional(),
   /** SERVER-ONLY: which of Grandma's facts this object brings to mind when shown to her. */
   fact_ids: z.array(z.string()).optional(),
+  /** What is painted on it, for a sign the client draws (the house-number sign: Rosie's "4  2", 奶奶's "…里"). */
+  sign: z.string().optional(),
 });
 
 export const SceneManifest = z.strictObject({
@@ -67,6 +69,13 @@ export const SceneManifest = z.strictObject({
   model: z.string().optional(),
   /** Camera views, the first one the overview. */
   views: z.array(View).optional(),
+  /**
+   * Which generated photo (apps/web photos.ts) each picture frame in the room model shows, by frame node. Without
+   * it, Rosie's family photos. Every Grandma hangs her own family on the walls (docs/17).
+   */
+  photos: z.record(z.string(), z.string()).optional(),
+  /** What falls past the window: snow at Rosie's (the default), nothing in a Shanghai winter. */
+  weather: z.enum(["snow", "clear"]).optional(),
   props: z.array(Prop),
   interactables: z.array(Interactable),
 });
@@ -89,7 +98,11 @@ export function toPublicScene(scene: SceneManifest): PublicScene {
 }
 
 /** Cross-checks between a scene and its world. */
-export function checkScene(scene: SceneManifest, factIds: Set<string>): string[] {
+/**
+ * `reveals`: for a world's memories that need an object (Fact.revealed_by), the object ids; each must be something in
+ * this room the player can look at.
+ */
+export function checkScene(scene: SceneManifest, factIds: Set<string>, reveals: { id: string; revealed_by?: string[] }[] = []): string[] {
   const problems: string[] = [];
   const ids = new Set<string>();
   for (const item of [...scene.props, ...scene.interactables]) {
@@ -118,6 +131,8 @@ export function checkScene(scene: SceneManifest, factIds: Set<string>): string[]
       problems.push(`scene ${scene.id}: spawn is inside ${item.id}; the player would be stuck`);
     }
   }
+  const things = new Set(scene.interactables.map((x) => x.id));
+  for (const f of reveals) for (const id of f.revealed_by ?? []) if (!things.has(id)) problems.push(`scene ${scene.id}: fact ${f.id} is revealed by ${id}, which isn't in the room`);
   return problems;
 }
 

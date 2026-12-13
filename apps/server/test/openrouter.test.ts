@@ -84,6 +84,22 @@ describe("Grandma through OpenRouter", () => {
     expect(other.sent[0]!.body.reasoning).toEqual({ effort: "low", exclude: true });
   });
 
+  it("奶奶 answers on GRANDMA_MODEL_ZH (DeepSeek, thinking off); Rosie keeps the main model", async () => {
+    const c = readConfig({}, { OPENROUTER_API_KEY: "sk-or-v1-abc", GRANDMA_MODEL_ZH: "deepseek/deepseek-v4.1-flash-1017" });
+    expect(c.grandmaModelZh).toBe("deepseek/deepseek-v4.1-flash-1017");
+    expect(readConfig({}, { OPENROUTER_API_KEY: "sk-or-v1-abc" }).grandmaModelZh).toBeUndefined();
+    const nainai = data.worlds.get("nainai")!;
+    const zhEasy = nainai.recipes.find((r) => r.difficulty === "easy")!;
+    const zhRun = createRunState({ id: "z1", world: nainai, recipe: zhEasy, sceneId: "s", greeting: "乖囡来啦" });
+    const zhGood = { reply: "哎哟，那只猫叫煤球。", fact_ids_used: [], distractor_ids: [], mood: "happy" };
+    const { f, sent } = fakeFetch([{ body: completion(JSON.stringify(zhGood)) }, { body: completion(JSON.stringify(good)) }]);
+    const brain = new LlmBrain("claude-haiku-5-5", { client: openRouterClient({ apiKey: "sk-or-test", fetch: f }) as unknown as Anthropic }, { modelZh: c.grandmaModelZh });
+    await brain.reply({ world: nainai, recipe: zhEasy, run: zhRun, input: { kind: "ask", text: "你养过猫吗？" }, lines: data.strings.grandma });
+    await brain.reply(args("What was your first dog called?"));
+    expect(sent.map((s) => s.body.model)).toEqual(["deepseek/deepseek-v4.1-flash-1017", "anthropic/claude-haiku-5.5"]);
+    expect(sent[0]!.body.reasoning).toEqual({ enabled: false });
+  });
+
   it("a model that must reason is asked again at low effort, and remembered", async () => {
     const mandatory = { status: 400, body: { error: { code: 400, message: "Reasoning is mandatory for this endpoint and cannot be disabled." } } };
     const { f, sent } = fakeFetch([mandatory, { body: completion(JSON.stringify(good)) }]);

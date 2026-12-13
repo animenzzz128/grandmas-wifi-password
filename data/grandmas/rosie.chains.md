@@ -1,8 +1,8 @@
 # Rosie: inference-chain maps
 
-**Since iteration 67 the notes are generated** (docs/15): `rosie.json` has a bank of 15 parts (one note line each)
-and three tiers, and every word part + number part pair that meets a tier's rules is a note (45 now: 26 Easy,
-7 Medium, 12 Hard; `npm run validate -- --notes` lists them and the pairs left out, with why). The maps below are the
+**Since iteration 67 the notes are generated** (docs/15): `rosie.json` has a bank of 18 parts (one note line each)
+and three tiers, and every word part + number part pair that meets a tier's rules is a note (68 now: 26 Easy,
+13 Medium, 29 Hard; `npm run validate -- --notes` lists them and the pairs left out, with why). The maps below are the
 eight original notes; each line of them is now a part, and the old ids (`r_easy`…) are aliases rebuilt from parts.
 What changed for the parts:
 - **Hops are measured**, not hoped: a part with a hop must never fall to a direct question in any note (probe
@@ -10,6 +10,23 @@ What changed for the parts:
 - **`painted_number` needs the room** (Slot `hidden`): on its notes Grandma doesn't remember 412. Asked, she points
   at the hall sign ("4 _ 2") and the porch photo in the album ("41", the last digit behind a rosebush); asked for
   "the house number" she may give the Cherry Street apartment's 27, the look-alike to rule out.
+- **`high_game` needs the room too** (iteration 69): "the score I'm proudest of". On its notes she remembers only
+  "my best bowling game… two hundred and something" and the trophy (1 hop: the line → bowling). The trophy plaque
+  shows "2, blank, 2" (the middle digit polished away) and the league scorecard on the fridge door shows only its
+  middle digit, a 1 → 212. Her second nudge points at the fridge. Not paired with `tuesday_friend`: "Every Tuesday
+  is bowling league with Marge. My best score was 212." would say the whole answer.
+- **`walleye_year`: she's wrong and the room corrects her** (iteration 70, docs/14 phase 3). "the year Grandpa
+  caught the big walleye". `f_walleye` is 1973 in the data but `insists: 1975`: her mind always has 1975, on every
+  note, and on this one she never says 1973. The tackle box clipping (hall, fishing rod) shows "Walt Kowalczyk and
+  his daughter Linda, 10" with the date torn off; Linda was born in 1963 → 1973. Her 1975 is the decoy: trusting
+  her costs a guess (tested). 2 hops + room = 3 points, so Hard only (Medium now has `max_part: 2`).
+- **`snow_pet`: ruling out** (iteration 71, docs/14 phase 3). "the pet that hid from the snow" → Pickles. She
+  remembers one of her animals spent every first snowfall under the bed, "for the life of me I can't remember which
+  one" (`f_snow_scaredy`, the line's card). Three candidates: Biscuit, Buttons, Pickles (the pets card). Biscuit is
+  out from her ("Biscuit loved the snow… like a little snowplow", `f_biscuit_snow`); the spaniel is out from the
+  album (sitting on a snowy porch step in falling snow, plainly delighted; also "Michael… still blames the cocker
+  spaniel" for his sledding accident). That leaves the cat; the album's last page has "our cat, who would NOT sit
+  still" and her pets card names him. 3 hops, no single route needs the room: a Hard word part.
 - **Cross-part rules** are computed: every memory that says one part's answer is kept apart from every memory that
   says the other's (`separate`), and a pair is left out when one part's texts would say the other's answer.
 
@@ -68,7 +85,9 @@ Slot 1 "the bird" (1 hop)
 Slot 2 year (3 hops, 1977 hidden from the model)
   hop 1 the big snowstorm → "the same winter Michael broke his arm"
   hop 2 Michael broke his arm sledding "the year he turned eleven" (sled: MIKEY, cracked runner). Not "the winter he was eleven": for most birth months that winter runs into the next year, so 1978 would be a fair answer too (review, iteration 39)
-  hop 3 Michael born 1966 → Grandma; album: birth announcement "baby Michael, 1966" → 1966 + 11 = 1977
+  hop 3 Michael born 1966 → album: birth announcement "baby Michael, 1966" → 1966 + 11 = 1977. Since iteration 73
+        Grandma has the year only after the album has been seen (looked at or shown her; Fact.revealed_by): before,
+        "the year? Oh, it's right on the tip of my tongue. His birth announcement is tucked in the back of my album"
   separate: [f_snowstorm, f_michael_born], [f_michael_arm, f_michael_born]
 Suffix "!" from the note.
 Smudged note: "year of the big █████████"; the reading glasses show "snowstorm". Without them, asking about big

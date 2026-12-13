@@ -246,6 +246,30 @@
       "salience": 2
     },
     {
+      "id": "f_snow_scaredy",
+      "subject": "rosie",
+      "predicate": "pet_scared_of_snow",
+      "object": "snow",
+      "text": "One of our animals was terrified of snow. The first flake of winter and under the bed it went, and it wouldn't come out till the thaw. For the life of me I can't remember which one.",
+      "tags": [
+        "pets",
+        "funny"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_biscuit_snow",
+      "subject": "biscuit",
+      "predicate": "loved_snow",
+      "object": "snow",
+      "text": "Biscuit loved the snow. He plowed through the drifts nose first like a little snowplow and came back in caked to the ears.",
+      "tags": [
+        "pets",
+        "funny"
+      ],
+      "salience": 2
+    },
+    {
       "id": "f_met_walt",
       "subject": "rosie",
       "predicate": "met_spouse_at",
@@ -438,7 +462,11 @@
         "family",
         "milestone"
       ],
-      "salience": 4
+      "salience": 4,
+      "revealed_by": [
+        "photo_album"
+      ],
+      "veiled": "Your uncle Michael, my baby boy, was the first baby in the Maple Avenue house. The year? Oh, it's right on the tip of my tongue. His birth announcement is tucked in the back of my album."
     },
     {
       "id": "f_michael_arm",
@@ -578,12 +606,26 @@
       "subject": "walt",
       "predicate": "hobby",
       "object": "fishing",
-      "text": "Your grandpa fishes on Lake Erie every Saturday and has never once caught anything worth bragging about.",
+      "text": "Your grandpa fishes on Lake Erie every Saturday and has caught exactly one fish worth bragging about.",
       "tags": [
         "grandpa",
         "funny"
       ],
       "salience": 4
+    },
+    {
+      "id": "f_walleye",
+      "subject": "walt",
+      "predicate": "biggest_catch",
+      "object": "walleye",
+      "year": 1973,
+      "insists": 1975,
+      "text": "The one fish your grandpa ever caught worth bragging about was a twelve-pound walleye off Presque Isle, in 1973. He had it mounted, and it watched me cook for years until I gave it to Stan.",
+      "tags": [
+        "grandpa",
+        "funny"
+      ],
+      "salience": 3
     },
     {
       "id": "f_dot_married",
@@ -716,6 +758,18 @@
       "tags": [
         "friends",
         "funny",
+        "pointer"
+      ],
+      "salience": 2
+    },
+    {
+      "id": "f_high_game_ptr",
+      "subject": "rosie",
+      "predicate": "proudest_score",
+      "object": "bowling",
+      "text": "The score I'm proudest of? My best bowling game, on a Tuesday league night. Two hundred and something, I couldn't tell you the exact number anymore. The league gave me a little trophy for it, though.",
+      "tags": [
+        "hobbies",
         "pointer"
       ],
       "salience": 2
@@ -1079,7 +1133,7 @@
       "about": [
         "pickles"
       ],
-      "text": "Pickles used to sit on the newspaper the minute anybody opened it."
+      "text": "Our grumpy old cat used to sit on the newspaper the minute anybody opened it."
     },
     {
       "id": "c_pickles_walt",
@@ -1087,7 +1141,7 @@
         "pickles",
         "walt"
       ],
-      "text": "Pickles hated everybody except your grandpa, and your grandpa pretended not to like him back."
+      "text": "That cat hated everybody except your grandpa, and your grandpa pretended not to like him back."
     },
     {
       "id": "c_beagle_bells",
@@ -1326,6 +1380,35 @@
       ]
     },
     {
+      "id": "snow_pet",
+      "kind": "word",
+      "line": "the pet that hid from the snow",
+      "smudged": "the pet that hid from the ████",
+      "slot": {
+        "fact_id": "f_cat",
+        "field": "object",
+        "transform": "capitalize"
+      },
+      "hops": 3,
+      "decoys": [
+        "f_dog1",
+        "f_dog2"
+      ],
+      "note_facts": [
+        "f_snow_scaredy"
+      ],
+      "separate": [
+        [
+          "f_snow_scaredy",
+          "f_cat"
+        ]
+      ],
+      "nudges": [
+        "We had three animals over the years, you know: two dogs and a cat. One of them spent every first snowfall under the bed.",
+        "Look at the dogs in my album, dear. Pictures don't forget the way I do."
+      ]
+    },
+    {
       "id": "wedding_year",
       "kind": "number",
       "line": "the year we said 'I do'",
@@ -1465,6 +1548,54 @@
       "needs_room": true
     },
     {
+      "id": "high_game",
+      "kind": "number",
+      "line": "the score I'm proudest of",
+      "smudged": "the █████ I'm proudest of",
+      "slot": {
+        "fact_id": "f_bowling_score",
+        "field": "object",
+        "transform": "none",
+        "hidden": true
+      },
+      "hops": 1,
+      "needs_room": true,
+      "note_facts": [
+        "f_high_game_ptr"
+      ],
+      "nudges": [
+        "I never could keep numbers in my head, sweetheart. Whatever they gave me a trophy for, the trophy remembers it better than I do.",
+        "Your grandpa stuck my old scorecard on the fridge door. Coffee got on it, mind, so don't expect miracles."
+      ]
+    },
+    {
+      "id": "walleye_year",
+      "kind": "number",
+      "line": "the year Grandpa caught the big walleye",
+      "smudged": "the year Grandpa caught the big ███████",
+      "slot": {
+        "fact_id": "f_walleye",
+        "field": "year",
+        "transform": "none",
+        "hidden": true
+      },
+      "hops": 2,
+      "needs_room": true,
+      "note_facts": [
+        "f_walleye"
+      ],
+      "separate": [
+        [
+          "f_walleye",
+          "f_linda_born"
+        ]
+      ],
+      "nudges": [
+        "Your grandpa still tells everybody about that walleye. He kept the newspaper clipping in his tackle box, the old show-off.",
+        "The paper had a picture of him holding it up with your mom. She was just a little girl then."
+      ]
+    },
+    {
       "id": "first_door",
       "kind": "number",
       "line": "the number on the door of our first home",
@@ -1554,7 +1685,8 @@
         4
       ],
       "room": "required",
-      "smudge": true
+      "smudge": true,
+      "max_part": 2
     },
     "hard": {
       "points": [
@@ -1659,7 +1791,8 @@
         "f_engaged",
         "f_car",
         "f_walt_hobby",
-        "f_stan"
+        "f_stan",
+        "f_walleye"
       ]
     },
     {
@@ -1733,7 +1866,8 @@
       "facts": [
         "f_dog2",
         "f_dog1",
-        "f_cat"
+        "f_cat",
+        "f_snow_scaredy"
       ]
     },
     {

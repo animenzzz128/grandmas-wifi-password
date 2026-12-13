@@ -35,6 +35,11 @@
     {
       "recipe": "r_hard",
       "ask": "When was Michael born?",
+      "expect": "tip of my tongue"
+    },
+    {
+      "recipe": "r_hard",
+      "show": "photo_album",
       "expect": "1966"
     },
     {
@@ -334,6 +339,42 @@
       "What year did you get your first dog?",
       "Tell me about your childhood",
       "What year was Biscuit born?"
+    ],
+    "high_game": [
+      "What score are you proudest of?",
+      "What's your best bowling score?",
+      "What was your high game?",
+      "What did you score in your best game?",
+      "Tell me about bowling",
+      "What does your bowling trophy say?",
+      "How good are you at bowling?",
+      "What was your highest score ever?",
+      "Did you ever win anything?",
+      "What score did you get on your trophy?"
+    ],
+    "walleye_year": [
+      "When did Grandpa catch the big walleye?",
+      "What year did Grandpa catch the walleye?",
+      "Tell me about the walleye",
+      "What is the biggest fish Grandpa caught?",
+      "When was the walleye caught?",
+      "Did Grandpa ever catch anything big?",
+      "How old was mom when Grandpa caught the walleye?",
+      "What year was the newspaper clipping?",
+      "When did Grandpa get his fish mounted?",
+      "Tell me about Grandpa fishing"
+    ],
+    "snow_pet": [
+      "Which pet was scared of snow?",
+      "Which pet hid from the snow?",
+      "Who hid under the bed when it snowed?",
+      "Which of your pets did not like winter?",
+      "What pet was afraid of snow?",
+      "Tell me about the pet that hid from the snow",
+      "Which animal hid under the bed?",
+      "Was any of your pets scared of snow?",
+      "Which pet hated snow?",
+      "What was the name of the pet that hid from the snow?"
     ]
   }
 }

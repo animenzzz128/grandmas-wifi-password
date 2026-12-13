@@ -20,6 +20,10 @@ primary_region = "ewr"
   VAR_DIR = "/data"
   RATE_LIMIT_ASKS_PER_MIN = "30"
   GRANDMA_DAILY_BUDGET_USD = "5"
+  # 奶奶 (docs/17): her own model, and her model-written replies read in her cloned voice (each new line once,
+  # kept in /data/voice/nainai; at most VOICE_DAILY_CHARS_ZH new characters a day, default 3000).
+  GRANDMA_MODEL_ZH = "deepseek/deepseek-v4.1-flash-1017"
+  GRANDMA_VOICE_ZH = "openrouter"
   # Page views at https://jackyyao-grandma.goatcounter.com (README, "Play stats").
   GOATCOUNTER_CODE = "jackyyao-grandma"
 

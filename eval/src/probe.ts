@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SceneManifest, mockGrandmaReply, parseWorld, partsOf, recipeById, slotParts, validateReply, validationContext } from "@gwp/engine";
+import { SceneManifest, mockGrandmaReply, parseWorld, partsOf, recipeById, slotAnswers, slotParts, validateReply, validationContext } from "@gwp/engine";
 import type { GrandmaWorld, Recipe, TurnInput } from "@gwp/engine";
 
 export interface ReachProbe {
@@ -76,9 +76,10 @@ export interface WorldPatch {
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const loadProbes = (): ProbeFile => JSON.parse(readFileSync(join(here, "../data/probes.v1.json"), "utf8")) as ProbeFile;
-export const loadWorldJson = (): Record<string, unknown> => JSON.parse(readFileSync(join(here, "../../data/grandmas/rosie.json"), "utf8")) as Record<string, unknown>;
-export const loadWorld = (): GrandmaWorld => parseWorld(loadWorldJson());
+/** A Grandma's probes: Rosie's in probes.v1.json, 奶奶's in probes.nainai.v1.json. */
+export const loadProbes = (file = "probes.v1.json"): ProbeFile => JSON.parse(readFileSync(join(here, "../data", file), "utf8")) as ProbeFile;
+export const loadWorldJson = (id = "rosie"): Record<string, unknown> => JSON.parse(readFileSync(join(here, `../../data/grandmas/${id}.json`), "utf8")) as Record<string, unknown>;
+export const loadWorld = (id = "rosie"): GrandmaWorld => parseWorld(loadWorldJson(id));
 
 /** The patched world (validated, with the data's cross-checks) and the probes adjusted for it. */
 export function applyPatch(worldJson: Record<string, unknown>, probes: ProbeFile, patch: WorldPatch): { world?: GrandmaWorld; problems: string[]; probes: ProbeFile } {
@@ -126,7 +127,7 @@ export function patchWorldJson(worldJson: Record<string, unknown>, patch: WorldP
   }
   return json;
 }
-export const loadScene = (): SceneManifest => SceneManifest.parse(JSON.parse(readFileSync(join(here, "../../data/scenes/rosie-living-room.json"), "utf8")));
+export const loadScene = (id = "rosie-living-room"): SceneManifest => SceneManifest.parse(JSON.parse(readFileSync(join(here, `../../data/scenes/${id}.json`), "utf8")));
 
 /** One reply as the server would send it: the mock's words if the validator passes them, else nothing. */
 function reply(world: GrandmaWorld, recipe: Recipe, input: TurnInput, seed: string, recentFactIds: readonly string[] = []): { text: string; rejected: boolean } {
@@ -164,6 +165,8 @@ export function runReach(world: GrandmaWorld, scene: SceneManifest, probes: read
 }
 
 const wholeWord = (needle: string) => new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+/** A reply hands over an answer: a word or number on its own, or a Chinese name anywhere in the text. */
+const gives = (text: string, forms: readonly string[]) => forms.some((f) => (/\p{Script=Han}/u.test(f) ? text.includes(f) : wholeWord(f).test(text)));
 
 /** The direct questions for a note: its parts' questions together, or its own list for a fixed recipe. */
 export function questionsFor(world: GrandmaWorld, obvious: Record<string, string[]>, recipeId: string): string[] {
@@ -178,6 +181,8 @@ export function runObvious(world: GrandmaWorld, obvious: Record<string, string[]
     const id = recipe.id;
     const questions = questionsFor(world, obvious, id);
     const answers = slotParts(world, recipe);
+    // Every way a part can be said: "Biscuit", or a Chinese part's pinyin and its name in characters.
+    const forms = slotAnswers(world, recipe).map((f) => f.map(String));
     let rejected = 0;
     const parts: PartResult[] = answers.map((answer) => ({ answer }));
     for (const q of questions) {
@@ -185,7 +190,7 @@ export function runObvious(world: GrandmaWorld, obvious: Record<string, string[]
       for (let i = 0; i < runs; i++) {
         const r = reply(world, recipe, { kind: "ask", text: q }, `obvious:${i}:${q}`);
         if (r.rejected) rejected++;
-        answers.forEach((a, j) => wholeWord(a).test(r.text) && hits[j]!++);
+        forms.forEach((f, j) => gives(r.text, f) && hits[j]!++);
       }
       parts.forEach((p, j) => {
         if (hits[j]! > (p.best?.hits ?? 0)) p.best = { question: q, hits: hits[j]! };
@@ -235,26 +240,29 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("eval/src/probe.ts")) {
     return at > 0 ? process.argv[at + 1] : undefined;
   };
   const runs = Number(arg("--runs") ?? 12);
-  const probes = loadProbes();
+  // `-- --grandma nainai`: 奶奶's probes, world and room.
+  const grandma = arg("--grandma") ?? "rosie";
+  const probes = loadProbes(grandma === "rosie" ? "probes.v1.json" : `probes.${grandma}.v1.json`);
+  const sceneId = `${grandma}-living-room`;
   const patchFile = arg("--patch");
   if (patchFile) {
     // `npm run eval:probe -- --patch eval/data/proposals/<file>.json`: measure a content proposal in memory.
     const patch = JSON.parse(readFileSync(patchFile, "utf8")) as WorldPatch;
-    const patched = applyPatch(loadWorldJson(), probes, patch);
+    const patched = applyPatch(loadWorldJson(grandma), probes, patch);
     console.log(`# Proposal ${patch.id}\n\n${patch.notes}\n`);
     if (!patched.world) {
       console.log(`**Data problems (fix the patch first):**\n${patched.problems.map((p) => `- ${p}`).join("\n")}`);
       process.exit(1);
     }
     console.log("Data cross-checks (as in npm run validate): pass.\n");
-    const reach = runReach(patched.world, loadScene(), patched.probes.reach, runs);
+    const reach = runReach(patched.world, loadScene(sceneId), patched.probes.reach, runs);
     const after = runObvious(patched.world, probes.obvious, runs);
-    console.log(renderComparison(runObvious(loadWorld(), probes.obvious, runs), after) + "\n");
+    console.log(renderComparison(runObvious(loadWorld(grandma), probes.obvious, runs), after) + "\n");
     console.log(renderReport(reach, after).replace("# Question probes (offline Grandma)", "# With the patch"));
     if (reach.some((r) => r.hits < r.runs)) process.exitCode = 1;
   } else {
-    const world = loadWorld();
-    const reach = runReach(world, loadScene(), probes.reach, runs);
+    const world = loadWorld(grandma);
+    const reach = runReach(world, loadScene(sceneId), probes.reach, runs);
     console.log(renderReport(reach, runObvious(world, probes.obvious, runs)));
     if (reach.some((r) => r.hits < r.runs)) process.exitCode = 1;
   }

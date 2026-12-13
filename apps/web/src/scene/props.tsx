@@ -121,8 +121,8 @@ export function WeddingFrame({ size: [w, h, d], flipped = false }: { size: Vec3;
 
 export const ALBUM_SPREADS = 3;
 
-function AlbumPage({ spread, side, w, h }: { spread: number; side: 0 | 1; w: number; h: number }) {
-  const tex = useAlbumPage(spread, side);
+function AlbumPage({ album, spread, side, w, h }: { album: string; spread: number; side: 0 | 1; w: number; h: number }) {
+  const tex = useAlbumPage(album, spread, side);
   return (
     <mesh position={[(side === 0 ? -1 : 1) * (w / 2 + 0.002), 0.012, 0]} rotation={[-Math.PI / 2, 0, (side === 0 ? 1 : -1) * 0.04]}>
       <planeGeometry args={[w, h]} />
@@ -132,7 +132,7 @@ function AlbumPage({ spread, side, w, h }: { spread: number; side: 0 | 1; w: num
 }
 
 /** The album lying open at `spread`, pages facing up (examine view looks down at it). */
-export function OpenAlbum({ spread }: { spread: number }) {
+export function OpenAlbum({ album = "PhotoAlbum", spread }: { album?: string; spread: number }) {
   const pw = 0.4;
   const ph = 0.52;
   return (
@@ -146,8 +146,8 @@ export function OpenAlbum({ spread }: { spread: number }) {
         <boxGeometry args={[pw * 2, 0.012, ph]} />
         <Mat color="#e4d9bf" />
       </mesh>
-      <AlbumPage key={`${spread}-0`} spread={spread} side={0} w={pw} h={ph} />
-      <AlbumPage key={`${spread}-1`} spread={spread} side={1} w={pw} h={ph} />
+      <AlbumPage key={`${spread}-0`} album={album} spread={spread} side={0} w={pw} h={ph} />
+      <AlbumPage key={`${spread}-1`} album={album} spread={spread} side={1} w={pw} h={ph} />
       {/* the gutter */}
       <mesh position={[0, 0.013, 0]}>
         <boxGeometry args={[0.012, 0.004, ph]} />

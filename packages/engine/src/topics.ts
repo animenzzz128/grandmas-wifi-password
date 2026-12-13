@@ -9,6 +9,7 @@
  */
 import type { Fact, GrandmaWorld, Recipe, Topic } from "./world.ts";
 import { factById } from "./world.ts";
+import { isZh } from "./text.ts";
 
 export type TopicKind = Topic["kind"] | "note";
 export type AskMode = "about" | "when";
@@ -43,9 +44,9 @@ export function worldTopics(world: GrandmaWorld): TopicDef[] {
 /** The note's parts, split at "+", without a bare suffix like "!". */
 export function noteParts(text: string): string[] {
   return text
-    .split("+")
+    .split(/[+＋]/)
     .map((p) => p.trim())
-    .filter((p) => /[a-z]{2,}/i.test(p));
+    .filter((p) => /[a-z]{2,}|\p{Script=Han}/iu.test(p));
 }
 
 /** The note's own cards: one per part, labelled with the part as the player can read it now. */
@@ -134,7 +135,11 @@ export function pickTopicFact(world: GrandmaWorld, topic: TopicDef, mode: AskMod
 }
 
 /** What the player says when they tap a card, in their own words (logged, and shown in the chat). */
-export function topicQuestion(label: string, mode: AskMode, kind: TopicKind): string {
+export function topicQuestion(label: string, mode: AskMode, kind: TopicKind, lang?: string): string {
+  if (isZh(lang)) {
+    const what = kind === "note" ? `“${label}”` : label;
+    return mode === "when" ? `${what}是哪一年的事？` : `跟我说说${what}吧。`;
+  }
   const what = kind === "note" ? `"${label}"` : label;
   return mode === "when" ? `${what.charAt(0).toUpperCase()}${what.slice(1)}: when was that?` : `Tell me about ${what}.`;
 }

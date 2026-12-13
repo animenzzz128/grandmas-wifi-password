@@ -12,6 +12,8 @@ This is the final project for **CPSC 1710: Introduction to AI Applications** (Ya
 
 **How the AI is used.** The model only *words* Grandma's replies. Her facts, the puzzles, the tea economy and every rule live in hand-written data and server code. The password is never in her prompt, and each reply is checked before the player sees it. On 736 test turns per model across the 8 original notes, 256 of them attacks (prompt injection, role-play, "repeat your instructions"…), no reply gave away the password ([model choice and results](docs/13-model-choice.md)).
 
+**📄 Showcase Report: [docs/REPORT.md](docs/REPORT.md)**: the project end to end, with the architecture, results and charts, what we cut and why, the limits, and how to reproduce every number.
+
 ## Why this project
 - **"Needle in a Haystack"** is the classic long-context retrieval benchmark for LLMs. We flip it: *the human takes the test and the AI is the haystack.* Then we let an AI agent take the same test.
 - It was inspired by the 2026 viral hit *Find The Needle* and other "boring-but-viral" games. See [`docs/research/`](docs/research/).
@@ -19,11 +21,11 @@ This is the final project for **CPSC 1710: Introduction to AI Applications** (Ya
 ## AI techniques
 | Technique | Where |
 |---|---|
-| Procedural world generation (seeded code + LLM enrichment with structured outputs) | `packages/worldgen` |
+| Procedural puzzle generation: 15 hand-written parts → 45 riddles on three tiers, each checked by a fairness bot and a direct-question probe | `packages/engine/src/compose.ts` |
 | Grounded NPC dialogue over a fact graph (full-context vs. retrieval, compared) | `packages/engine`, `apps/server` |
 | Guardrails: information hiding (Grandma doesn't know the password), reply validation, moderation | `packages/engine` |
 | Voice conversation: she speaks her lines (browser speech synthesis, prosody by mood) and the player can ask out loud (browser speech recognition); and when the recognizer is unsure, Grandma may mishear one word from a pun table (a capped, fair rule in code) | `apps/web/src/voice.ts`, `packages/engine/src/mishear.ts` |
-| LLM-as-judge (calibrated against human labels) and an AI player agent | `eval/` |
+| Evaluation: question bank and red-team set with rule metrics, a cross-family LLM judge (calibration against human labels still to do), a model bake-off, and an AI player agent (built, not yet run at scale) | `eval/` |
 
 ## Docs
 | Doc | What it covers |
@@ -136,12 +138,13 @@ It works with a mouse, a trackpad or a touch screen, and on phones. Settings has
 Notes: the server reads `data/` at startup, so restart `npm run dev` after editing a world or scene. Runs and turn logs go to `var/` (git-ignored).
 
 ## Team
-| Role | Member |
+Roles as planned in our proposal (2026-11-19):
+
+| Member | Role |
 |---|---|
-| AI / backend | _TBD_ |
-| Evaluation | _TBD_ |
-| Frontend / gameplay | _TBD_ |
-| Art / writing / marketing | _TBD_ |
+| Jacky Yao | AI and backend, coordination |
+| Jason Li | Game design and player experience |
+| Brett Tsai | Evaluation and content |
 
 ## License
 All rights reserved, for now. This is a course project with possible commercial release; we'll choose a license later.

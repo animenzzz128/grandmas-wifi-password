@@ -61,7 +61,8 @@ const toParts = (c: Content) => (typeof c === "string" ? c : c.map((b) => ({ typ
 /** The request body OpenRouter gets for one Anthropic-style `messages.parse` call (exported for tests). */
 export function toOpenRouterRequest(p: ParseParams, mustReason = false): Record<string, unknown> {
   const model = openRouterModel(p.model);
-  const thinkingOff = model.startsWith("anthropic/") && !mustReason;
+  // Families that can answer without thinking when asked: Claude, and DeepSeek's hybrid models (奶奶, GRANDMA_MODEL_ZH).
+  const thinkingOff = /^(anthropic|deepseek)\//.test(model) && !mustReason;
   const format = p.output_config?.format;
   const effort = p.output_config?.effort;
   return {

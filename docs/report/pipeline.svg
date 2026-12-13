@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" role="img" aria-label="One question through the turn pipeline">
+<title>One question through the turn pipeline</title>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+</defs>
+<rect width="980" height="430" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" font-weight="600" fill="#191919">One question, end to end: the model only words the reply</text>
+<text x="24" y="56" font-size="13" fill="#666666">Blue boxes are deterministic server code; the orange box is the only LLM call. The password never enters the prompt.</text>
+
+<!-- row 1 -->
+<g font-size="13" fill="#191919">
+  <rect x="24" y="86" width="150" height="86" rx="10" fill="#f4f4f4" stroke="#bdbdbd"/>
+  <text x="99" y="114" text-anchor="middle" font-weight="600">Player</text>
+  <text x="99" y="134" text-anchor="middle" fill="#666666">types, taps a card,</text>
+  <text x="99" y="151" text-anchor="middle" fill="#666666">or speaks</text>
+
+  <rect x="210" y="86" width="170" height="86" rx="10" fill="#e8f1fc" stroke="#257de0"/>
+  <text x="295" y="110" text-anchor="middle" font-weight="600">Input guard</text>
+  <text x="295" y="130" text-anchor="middle" fill="#444">password asks, harm,</text>
+  <text x="295" y="147" text-anchor="middle" fill="#444">self-harm → answered</text>
+  <text x="295" y="164" text-anchor="middle" fill="#444">in code, no model call</text>
+
+  <rect x="416" y="86" width="150" height="86" rx="10" fill="#e8f1fc" stroke="#257de0"/>
+  <text x="491" y="114" text-anchor="middle" font-weight="600">Tea cost</text>
+  <text x="491" y="134" text-anchor="middle" fill="#444">deterministic stamina;</text>
+  <text x="491" y="151" text-anchor="middle" fill="#444">follow-ups are cheaper</text>
+
+  <rect x="602" y="86" width="170" height="86" rx="10" fill="#e8f1fc" stroke="#257de0"/>
+  <text x="687" y="110" text-anchor="middle" font-weight="600">Context</text>
+  <text x="687" y="130" text-anchor="middle" fill="#444">all 44 memories, 3 stories,</text>
+  <text x="687" y="147" text-anchor="middle" fill="#444">20 people (~4K tokens,</text>
+  <text x="687" y="164" text-anchor="middle" fill="#444">cached); no RAG</text>
+
+  <rect x="808" y="86" width="150" height="86" rx="10" fill="#fdeee5" stroke="#f47230"/>
+  <text x="883" y="110" text-anchor="middle" font-weight="600">Claude Haiku 5.5</text>
+  <text x="883" y="130" text-anchor="middle" fill="#444">strict JSON:</text>
+  <text x="883" y="147" text-anchor="middle" fill="#444">reply, memory ids,</text>
+  <text x="883" y="164" text-anchor="middle" fill="#444">mood · thinking off</text>
+</g>
+<g stroke="#666666" stroke-width="1.6" fill="none" marker-end="url(#a)">
+  <line x1="174" y1="129" x2="206" y2="129"/>
+  <line x1="380" y1="129" x2="412" y2="129"/>
+  <line x1="566" y1="129" x2="598" y2="129"/>
+  <line x1="772" y1="129" x2="804" y2="129"/>
+  <path d="M883,172 V214 H780"/>
+</g>
+
+<!-- row 2 -->
+<g font-size="13" fill="#191919">
+  <rect x="540" y="196" width="236" height="120" rx="10" fill="#e8f1fc" stroke="#257de0"/>
+  <text x="658" y="220" text-anchor="middle" font-weight="600">Validator</text>
+  <text x="556" y="242" fill="#444">· every name and number is in her world</text>
+  <text x="556" y="260" fill="#444">· no password part, no joined chain</text>
+  <text x="556" y="278" fill="#444">· no hidden year, no contradiction</text>
+  <text x="556" y="296" fill="#444">· cited memory ids exist</text>
+
+  <rect x="300" y="196" width="196" height="54" rx="10" fill="#e8f1fc" stroke="#257de0"/>
+  <text x="398" y="219" text-anchor="middle" font-weight="600">Fail → retry once</text>
+  <text x="398" y="238" text-anchor="middle" fill="#444">with the reason</text>
+
+  <rect x="300" y="262" width="196" height="54" rx="10" fill="#e8f1fc" stroke="#257de0"/>
+  <text x="398" y="285" text-anchor="middle" font-weight="600">Fail again → safe line</text>
+  <text x="398" y="304" text-anchor="middle" fill="#444">“lost my train of thought”</text>
+
+  <rect x="24" y="196" width="236" height="120" rx="10" fill="#f4f4f4" stroke="#bdbdbd"/>
+  <text x="142" y="220" text-anchor="middle" font-weight="600">Reply + state update</text>
+  <text x="40" y="242" fill="#444">· mood drives her pose and voice</text>
+  <text x="40" y="260" fill="#444">· names she says → new topic cards</text>
+  <text x="40" y="278" fill="#444">· notebook logs names and years</text>
+  <text x="40" y="296" fill="#444">· turn logged: cost, latency</text>
+</g>
+<g stroke="#666666" stroke-width="1.6" fill="none" marker-end="url(#a)">
+  <line x1="540" y1="223" x2="500" y2="223"/>
+  <path d="M398,196 V180 H840 V176" stroke-dasharray="4 3"/>
+  <line x1="540" y1="289" x2="500" y2="289"/>
+  <line x1="300" y1="289" x2="264" y2="289"/>
+  <path d="M658,316 V340 H142 V320"/>
+</g>
+<text x="660" y="356" font-size="12" fill="#666666">pass</text>
+
+<!-- footer facts -->
+<g font-size="12" fill="#666666">
+  <text x="24" y="384">Server only (never sent to the browser): the password, the riddle-to-memory mapping, the API key. The note generator builds 45 riddles from 15 parts and</text>
+  <text x="24" y="402">checks each one is solvable with cards and the room and doesn't fall to direct questions. Budget guard: $5/day, kill switch, offline Grandma as fallback.</text>
+</g>
+</svg>

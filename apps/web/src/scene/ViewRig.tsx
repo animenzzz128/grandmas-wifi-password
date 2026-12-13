@@ -44,6 +44,10 @@ function interactIdOf(obj: Object3D | null): string | null {
 }
 
 /** Where to stand to look at an object up close: back toward the camera, a little above, far enough to fit it. */
+const portrait = () => typeof window !== "undefined" && window.innerWidth / Math.max(1, window.innerHeight) < 0.9;
+/** Her view on an upright phone: metres back, up, where to aim below her head, and the lens (12-13). */
+export const PHONE_GRANDMA = { dist: 0.95, rise: 0.12, drop: -0.13, fov: 42 }; // waist up, her eyes ~30% from the top
+
 export function focusShot(center: Vector3, size: Vector3, from: Vector3): Shot {
   const dir = from.clone().sub(center);
   dir.y = Math.max(dir.y, 0.25);
@@ -96,6 +100,16 @@ export function ViewRig({ scene, info }: { scene: PublicScene; info: HouseInfo |
     const v = views.get(id);
     if (!v) return null;
     const look = new Vector3(...v.look);
+    // Her own view on a phone held upright (12-13, phone review: her head was ~50 px wide): come close and frame her
+    // from the knees up in the part of the screen the chat doesn't cover, so her face reads while she talks.
+    // From her chair (known as soon as the room is), not her model, which may still be loading: her head sits ~0.46 m up.
+    const head = id === "grandma" && portrait() && info?.seat ? info.seat.getWorldPosition(new Vector3()).add(new Vector3(0.03, 0.46, 0.04)) : undefined;
+    if (head) {
+      const from = new Vector3(...v.pos);
+      const dir = from.clone().sub(head).setY(0).normalize();
+      const pos = head.clone().addScaledVector(dir, PHONE_GRANDMA.dist).add(new Vector3(0, PHONE_GRANDMA.rise, 0));
+      return { pos, look: head.clone().add(new Vector3(0, PHONE_GRANDMA.drop, 0)), fov: PHONE_GRANDMA.fov };
+    }
     // A phone held upright sees a narrow slice of a view composed for 4:3. Aim it at the middle of that view's
     // things instead, the tools the player must reach (note, router, phone, glasses) counting three times
     // (review 2, F6: the hall phone was off-screen on a phone).
@@ -273,7 +287,10 @@ export function ViewRig({ scene, info }: { scene: PublicScene; info: HouseInfo |
     // Frame the view in the part of the screen above the bottom dock (cards and conversation): the image is
     // the lower part of a taller virtual one, so its centre sits half a dock higher, at the same scale.
     const h = size.height;
-    const want = playing ? Math.min(dock.current * 0.85, h * 0.45) : 0;
+    // Her close-up on an upright phone has its own fixed framing (PHONE_GRANDMA): following the dock moved her face by
+    // a tenth of the screen as the chat grew (12-13, phone review).
+    const fixedFrame = view === "grandma" && portrait() && !move.current;
+    const want = playing && !fixedFrame ? Math.min(dock.current * 0.85, h * 0.45) : 0;
     // Eased, so the picture glides when the conversation box grows or shrinks.
     smooth.current += (want - smooth.current) * Math.min(1, dt * 5);
     const d = Math.abs(want - smooth.current) < 0.5 ? want : smooth.current;

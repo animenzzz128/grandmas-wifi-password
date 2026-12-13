@@ -1,9 +1,10 @@
 import { Component, Suspense, lazy, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { SettingsCard } from "./ui/Settings.tsx";
-import { applyTextSettings, useSettings } from "./settings.ts";
+import { applyTextSettings, touchOnly, useSettings } from "./settings.ts";
 import { useGame } from "./store.ts";
-import { t } from "./strings.ts";
+import { switchLang, t, uiLang } from "./strings.ts";
+import { fullestMemoir } from "./memoir.ts";
 import { dailyStreak, formatCountdown, loadDailyRecords } from "./daily.ts";
 import { forgetLesson, hasVisited } from "./firsts.ts";
 import { loadNoteStars } from "./noteStars.ts";
@@ -114,7 +115,7 @@ function HowToPlay({ onClose, onGuided }: { onClose: () => void; onGuided: () =>
         <li>{t("howto.4")}</li>
         <li>{t("howto.5")}</li>
       </ol>
-      <p className="hint">{t("howto.keys")}</p>
+      <p className="hint">{t(touchOnly() ? "howto.touch" : "howto.keys")}</p>
       <div className="title-buttons">
         <button autoFocus onClick={onGuided}>
           {t("howto.guided")}
@@ -157,6 +158,7 @@ function TitleScreen() {
   const [step, setStep] = useState<"home" | "pick">("home");
   const [panel, setPanel] = useState<"settings" | "howto" | null>(null);
   const [firstVisit] = useState(() => !hasVisited());
+  const [memoir] = useState(() => fullestMemoir(undefined, uiLang));
   return (
     <div className="title-screen over-room">
       {panel && (
@@ -170,6 +172,7 @@ function TitleScreen() {
           {/* A non-breaking hyphen: "Wi-Fi" never splits across lines. */}
           <h1>{t("title").replace("-", "‑")}</h1>
           <p className="premise">{t("premise")}</p>
+          {memoir && <p className="memoir-line">📖 {t("memoir.count", { name: memoir.name, n: memoir.heard, total: memoir.total })}</p>}
           <div className="title-buttons">
             {/* A visit left half-way (reload, a phone closing the tab) can be picked up again (iteration 56). */}
             {resumable && (
@@ -193,8 +196,11 @@ function TitleScreen() {
             <button className="secondary" onClick={() => setPanel("settings")}>
               {t("settings.title")}
             </button>
+            <button className="secondary lang-switch" lang={uiLang === "en" ? "zh-CN" : "en"} onClick={() => switchLang(uiLang === "en" ? "zh-CN" : "en")}>
+              {t("lang.switch")}
+            </button>
           </div>
-          {health && import.meta.env.DEV && <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: health.model ?? "" })}</div>}
+          {health && import.meta.env.DEV && <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: (uiLang === "zh-CN" && health.modelZh) || health.model || "" })}</div>}
           {health?.degraded && <p className="device-note">{t(`mode.degraded.${health.degraded}`)}</p>}
           {error && <div className="error">{error}</div>}
         </div>
@@ -221,6 +227,14 @@ export function App() {
   }, []);
   return (
     <>
+      {/* A still of her room until the 3D one has downloaded (12-13, phones: no empty half-screen), and on a phone
+          held sideways, a deliberate "turn it upright" card (the room and chat are laid out for portrait). */}
+      <div className="poster" aria-hidden="true" />
+      <div className="rotate-card" role="alert">
+        <div className="rotate-icon" aria-hidden="true">📱</div>
+        <h2>{t("rotate.title")}</h2>
+        <p>{t("rotate.body")}</p>
+      </div>
       {scene && (
         <GameErrorBoundary>
           <Suspense fallback={run ? <div className="title-screen"><p className="tagline">{t("loading.door")}</p></div> : null}>

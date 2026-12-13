@@ -228,14 +228,16 @@ function StickyNote({ size: [w, h, d] }: { size: Vec3 }) {
   );
 }
 
-function HouseNumber({ size: [w, h, d] }: { size: Vec3 }) {
+function HouseNumber({ size: [w, h, d], sign = "4  2" }: { size: Vec3; sign?: string }) {
   // The middle digit has flaked off (the inspect text says so): showing "412" handed Medium its answer.
-  const label = useLabel("4  2", "#e9dcc0", "#5a3a22");
+  // 奶奶's is a Shanghai lane sign (docs/17): white characters on blue enamel, as the inspect text says.
+  const enamel = /\p{Script=Han}/u.test(sign);
+  const label = useLabel(sign, enamel ? "#1d4c8c" : "#e9dcc0", enamel ? "#f4f1e8" : "#5a3a22");
   return (
     <group>
       <mesh>
         <boxGeometry args={[w, h, d]} />
-        <Mat color="#a67b50" />
+        <Mat color={enamel ? "#173f75" : "#a67b50"} />
       </mesh>
       {/* the sign hangs on the south wall, so its face points into the room (-z) */}
       <mesh position={[0, 0, -d / 2 - 0.001]} rotation={[0, Math.PI, 0]}>
@@ -432,6 +434,8 @@ function ReadingGlasses({ size }: { size: Vec3 }) {
 export interface Detail {
   open?: boolean;
   flipped?: boolean;
+  /** Text painted on a sign (the scene's `sign`). */
+  sign?: string;
 }
 
 const MAKERS: Record<HandmadeName, (props: { size: Vec3 } & Detail) => React.ReactNode> = {

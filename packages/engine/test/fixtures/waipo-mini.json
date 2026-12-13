@@ -1,0 +1,57 @@
+{
+  "id": "waipo-mini",
+  "version": 1,
+  "source": "hand-written",
+  "profile": {
+    "language": "zh-CN",
+    "name": "王秀兰",
+    "nickname": "兰兰",
+    "birth_year": 1948,
+    "hometown": "江苏苏州",
+    "personality": { "talkativeness": 4, "teasing": 4, "nostalgia": 5, "suspicion_of_kids_these_days": 3 },
+    "humor_style": "嘴硬心软，爱拿你外公开玩笑",
+    "verbal_tics": ["哎哟", "我跟你讲", "你外公那个人啊"],
+    "small_talk": ["好好好，外婆身体好着呢，就是膝盖一到阴天就酸。你不是要问那个上网的事吗？问吧。", "来啦来啦，快进来坐。想问外婆什么呀？"]
+  },
+  "entities": [
+    { "id": "waipo-mini", "type": "person", "name": "王秀兰", "aliases": ["外婆", "兰兰"] },
+    { "id": "waigong", "type": "person", "name": "陈建国", "aliases": ["外公", "老陈"], "relation_to_player": "你外公" },
+    { "id": "mama", "type": "person", "name": "陈小梅", "aliases": ["小梅", "你妈"], "relation_to_player": "你妈妈" },
+    { "id": "cat", "type": "pet", "name": "小花", "aliases": ["三花猫"], "pinyin": "xiaohua" },
+    { "id": "dog", "type": "pet", "name": "大黄", "aliases": ["大黄狗"], "pinyin": "dahuang" },
+    { "id": "tv", "type": "object", "name": "黑白电视" },
+    { "id": "factory", "type": "organization", "name": "苏州丝绸厂" }
+  ],
+  "facts": [
+    { "id": "f_born", "subject": "waipo-mini", "predicate": "born", "object": "苏州", "year": 1948, "text": "我是1948年生在苏州的，家里排行老三。", "salience": 3 },
+    { "id": "f_married", "subject": "waipo-mini", "predicate": "married", "object": "waigong", "year": 1970, "misremembers": 1971, "text": "我和你外公是1970年结的婚，摆了三桌酒，热闹得很。", "tags": ["romance"], "salience": 4 },
+    { "id": "f_mom_born", "subject": "mama", "predicate": "born", "object": "苏州", "year": 1972, "text": "你妈妈是1972年生的，生下来小小一个，哭声可响了。", "salience": 4 },
+    { "id": "f_tv", "subject": "waipo-mini", "predicate": "bought", "object": "tv", "year": 1983, "misremembers": 1982, "text": "1983年家里买了第一台黑白电视，整条巷子的人都挤到我们家来看。", "tags": ["milestone"], "salience": 4 },
+    { "id": "f_cat_name", "subject": "waipo-mini", "predicate": "pet_name", "object": "cat", "text": "我们家养过一只三花猫，叫小花，最爱趴在缝纫机上打呼噜。", "tags": ["pets"], "salience": 4 },
+    { "id": "f_fish_thief", "subject": "cat", "predicate": "stole_fish", "object": "咸鱼", "text": "过年腌的咸鱼，每年都要被那只三花猫偷走一条，你外公气得直跺脚。", "tags": ["pets", "funny"], "salience": 3 },
+    { "id": "f_dog_name", "subject": "waipo-mini", "predicate": "pet_name", "object": "dog", "text": "老房子院里养过一条看门狗，名字就叫大黄，凶得很，见了生人就叫。", "tags": ["pets"], "salience": 3 },
+    { "id": "f_flood", "subject": "waipo-mini", "predicate": "flood", "object": "大水", "year": 1991, "text": "发大水那年，水一直漫到门槛上，你外公背着我蹚水出去的。", "salience": 3 },
+    { "id": "f_mom_flood_age", "subject": "mama", "predicate": "age_at_flood", "object": 19, "text": "发大水那年，你妈妈刚好19岁，还帮着往外舀水呢。", "salience": 2 },
+    { "id": "f_factory", "subject": "waipo-mini", "predicate": "worked_at", "object": "factory", "text": "我年轻时在苏州丝绸厂上班，手上的老茧就是那会儿磨出来的。", "tags": ["work", "工作"], "salience": 3 },
+    { "id": "f_carpenter", "subject": "waigong", "predicate": "job", "object": "木匠", "text": "你外公是木匠，家里那个大衣柜就是他亲手打的。", "tags": ["work", "工作", "手艺"], "salience": 3 },
+    { "id": "f_router", "subject": "waipo-mini", "predicate": "wifi_setup", "object": "是你妈妈装的", "text": "家里这个上网的盒子是你妈妈装的，便条也是她写的，我可记不住这些。", "tags": ["meta"], "salience": 2 }
+  ],
+  "anchors": [
+    { "id": "a_flood", "phrase": "发大水那年", "resolves_to_year": 1991, "via_fact_ids": ["f_mom_born", "f_mom_flood_age"], "source": "family" }
+  ],
+  "colour": [
+    { "id": "c_knees", "about": ["waipo-mini"], "text": "我这膝盖比天气预报还准，一酸就要下雨。" },
+    { "id": "c_tea", "about": ["waigong"], "text": "你外公喝茶非要用他那个掉了漆的搪瓷缸子。" }
+  ],
+  "parts": [
+    { "id": "fish_cat", "kind": "word", "line": "偷咸鱼的那只猫", "slot": { "fact_id": "f_cat_name", "field": "object", "transform": "pinyin" }, "hops": 1, "note_facts": ["f_fish_thief"], "separate": [["f_fish_thief", "f_cat_name"]], "nudges": ["过年那条咸鱼啊，年年被猫叼走。你问问外婆那只猫。"] },
+    { "id": "guard_dog", "kind": "word", "line": "看门的那条狗", "slot": { "fact_id": "f_dog_name", "field": "object", "transform": "pinyin" }, "hops": 0, "nudges": ["老房子院里那条狗，凶得很，你问问它叫什么。"] },
+    { "id": "tv_year", "kind": "number", "line": "家里买第一台电视那年", "slot": { "fact_id": "f_tv", "field": "year", "transform": "none" }, "hops": 0, "nudges": ["家里第一台电视，那可是件大事，你问问外婆。"] },
+    { "id": "flood_year", "kind": "number", "line": "发大水那年", "slot": { "fact_id": "f_flood", "field": "year", "transform": "none", "requires_anchor": "a_flood" }, "hops": 2, "note_facts": ["f_flood"], "separate": [["f_mom_born", "f_mom_flood_age"]], "nudges": ["发大水那年你妈妈多大来着？你问问她是哪年生的。"] }
+  ],
+  "tiers": {
+    "easy": { "points": [0, 1], "max_part": 1, "room": "none" },
+    "medium": { "points": [1, 2], "room": "any" },
+    "hard": { "points": [2, 99], "min_top_part": 2, "suffixes": ["!"] }
+  }
+}

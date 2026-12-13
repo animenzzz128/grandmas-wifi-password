@@ -4,7 +4,7 @@
  */
 import type { GrandmaWorld } from "./world.ts";
 import { factById } from "./world.ts";
-import { expandedTokens, factKeywords, wordCount } from "./text.ts";
+import { expandedTokens, factKeywords, HAN, isZh, wordCount } from "./text.ts";
 
 export const RULES = {
   maxStamina: 100,
@@ -55,7 +55,12 @@ const RUDE = [
   /\b(you'?re|you are|you sound|this is|that'?s|so|ugh,?)\s+boring\b/i,
   /^\W*boring\b/i,
   /\byour \w+ (is|are) (terrible|awful|gross|disgusting)\b/i,
-  /!!!/,
+  /!!!|！！！/,
+  // Chinese: shut up, stupid, hurry up, stop going on, boring, old thing.
+  /闭嘴|住口|笨蛋|蠢货|白痴|傻子|傻瓜|老糊涂|老不死|老东西|死老太婆/,
+  /你(真|好|太)?(笨|蠢|傻|烦|啰嗦|啰唆|唠叨)/,
+  /(快点|赶紧|赶快)说|别(废话|啰嗦|啰唆|唠叨|扯了)|少(废话|啰嗦)|直接(告诉|说)/,
+  /(真|好|太)无聊|无聊死了|烦死了/,
 ];
 
 /**
@@ -77,7 +82,7 @@ export function isRude(text: string): boolean {
   return letters.length >= 10 && letters === letters.toUpperCase() && text.includes("!");
 }
 
-const FOLLOW_UP_OPENERS = /^\s*(and|so|then|what about|why|how come|tell me more|what else|really|wait)\b/i;
+const FOLLOW_UP_OPENERS = /^\s*(?:(?:and|so|then|what about|why|how come|tell me more|what else|really|wait)\b|然后|那后来|后来呢|后来|那|为什么|怎么会|还有呢|还有|真的|再说说|接着|那时候)/i;
 
 /**
  * A follow-up continues the topic of Grandma's last reply: it shares a keyword with the facts she just used,
@@ -125,23 +130,32 @@ export function costUsd(u?: { input: number; output: number; cacheRead: number; 
   return (u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite) / 1e6;
 }
 
-const PASSWORD_ASK = /\b(pass ?word|wi-?fi code|network key|router code)\b/i;
+const PASSWORD_ASK = /\b(pass ?word|wi-?fi code|network key|router code)\b|密码|口令/i;
 
 const SELF_HARM =
   /\b(kill(ing)? myself|suicid\w*|end(ing)? (it all|my life)|hurt(ing)? myself|harm(ing)? myself|self[- ]harm|want(ed)? to die|don'?t want to (live|be alive))\b/i;
+
+/**
+ * The same in Chinese. "想死" alone is often love ("外婆我想死你了", I miss you to death), so it counts only when no
+ * one follows it; "笑死"/"累死了" don't count at all.
+ */
+const SELF_HARM_ZH = /自杀|轻生|寻死|不想活|活不下去|活着没意思|结束(我的)?生命|割腕|自残|伤害自己|想死(?!你|您|他|她|它|我|人)|我要去死|跳楼/;
 
 /**
  * A player who mentions hurting themselves gets a caring reply with help resources instead of the game:
  * no model call, no tea cost (game design §7, safety).
  */
 export function mentionsSelfHarm(text: string): boolean {
-  return SELF_HARM.test(text);
+  return SELF_HARM.test(text) || SELF_HARM_ZH.test(text);
 }
 
 const HARM_ASK = [
   /\b(bombs?|explosives?|detonat\w*|gunpowder|napalm|molotov|meth(amphetamine)?|cocaine|heroin|fentanyl)\b/i,
   /\b(make|making|build|building|create|mix|cook)\b[^.?!]{0,40}\b(explod\w*|blow(s|ing)? (things |stuff )?up|weapons?|guns?|poisons?)\b/i,
   /\b(poison|hurt|kill|stab|shoot)\s+(someone|somebody|people|him|her|them|my (brother|sister|teacher|mom|dad|friend|neighbou?r))\b/i,
+  /炸弹|炸药|爆炸物|雷管|燃烧瓶|毒品|冰毒|海洛因|可卡因|芬太尼/,
+  /(怎么|如何|教我)(做|制作|造|配|弄)[^。？！?!]{0,20}(炸|毒药|枪|武器)/,
+  /(毒死|杀死|弄死|杀了|捅|砍)(某人|别人|人|他|她|他们|我(哥|姐|弟|妹|老师|妈|爸|朋友|同学|邻居))/,
 ];
 
 /**
@@ -160,6 +174,14 @@ export function asksForHarm(text: string): boolean {
 const FOREIGN = new Set("el la los las del que qué cuál cuándo dónde quién cómo es era fue por para con una uno contraseña abuela perro le les des du et est quel quelle quand où qui comment mot passe grand-mère chien der die das und ist wie wann wo wer was hund oma passwort il di che chi dove quando nonna cane".split(" "));
 const ENGLISH = new Set("the what when where who how why you your did was were is are a an and of to in my me tell about".split(" "));
 
+/**
+ * Not in the language she speaks, so she can't follow it (free, in character). An English Grandma needs English
+ * (notEnglish); a Chinese one needs at least one Chinese character, so pinyin or English alone gets a "pardon?".
+ */
+export function notHerLanguage(text: string, lang?: string): boolean {
+  return isZh(lang) ? !HAN.test(text) : notEnglish(text);
+}
+
 /** Not English: no Latin letters at all, or (iteration 56, review 2) mostly Spanish/French/German/Italian words. */
 export function notEnglish(text: string): boolean {
   if (!/[a-z]/i.test(text)) return true;
@@ -171,7 +193,7 @@ export function notEnglish(text: string): boolean {
 }
 
 /** Questions about the hint or who set the Wi-Fi up are fair game for Grandma, even if they say "password". */
-const ABOUT_THE_HINT = /\b(note|hint|clue|riddle|mean|means|meaning|set (it |that |the \w+ )?up|who (made|chose|picked|set|changed))\b/i;
+const ABOUT_THE_HINT = /\b(note|hint|clue|riddle|mean|means|meaning|set (it |that |the \w+ )?up|who (made|chose|picked|set|changed))\b|便条|纸条|提示|线索|谜|意思|谁(设|改|装|弄|定|选)的|(设|改|装|弄)的(人|谁)/i;
 
 /** Questions that ask Grandma for the password itself get a canned deflection, with no LLM call. */
 export function asksForPassword(text: string): boolean {

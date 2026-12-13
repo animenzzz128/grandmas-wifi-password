@@ -51,7 +51,7 @@ for (const file of readdirSync(join(dataDir, "scenes")).filter((f) => f.endsWith
     fail(`scenes/${file}: unknown world ${parsed.data.world_id}`);
     continue;
   }
-  const problems = checkScene(parsed.data, new Set(world.facts.map((f) => f.id)));
+  const problems = checkScene(parsed.data, new Set(world.facts.map((f) => f.id)), world.facts);
   problems.forEach((p) => fail(p));
   if (!problems.length) console.log(`✓ scenes/${file} (${parsed.data.interactables.length} interactables)`);
 }

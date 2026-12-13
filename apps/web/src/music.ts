@@ -59,6 +59,40 @@ const B: Bar[] = [
 export type Lead = "piano" | "musicbox" | "none" | "sparse";
 export const PASSES: Lead[] = ["piano", "musicbox", "none", "sparse"];
 export const SCORE: Bar[] = [...A, ...B];
+
+/**
+ * 奶奶's tune (docs/17), original too: the same waltz frame, but the melody keeps to the five-note scale
+ * (G A B D E) that Jiangnan folk music uses, and leads on plucked strings that roll long notes (a pipa's 轮指)
+ * instead of piano and accordion. Phrase A wanders like a story starting; phrase B lifts and comes home.
+ */
+const NA: Bar[] = [
+  { bass: 43, chord: [59, 62, 67], melody: [[74, 0, 2], [76, 2, 1], [74, 3, 1], [71, 4, 2]] }, // G
+  { bass: 40, chord: [59, 64, 67], melody: [[69, 0, 2], [71, 2, 1], [69, 3, 1], [67, 4, 2]] }, // Em
+  { bass: 36, chord: [60, 64, 67], melody: [[64, 0, 1], [67, 1, 1], [69, 2, 2], [71, 4, 2]] }, // C
+  { bass: 38, chord: [62, 66, 69], melody: [[69, 0, 4], [67, 4, 2]] }, // D
+  { bass: 43, chord: [59, 62, 67], melody: [[74, 0, 2], [79, 2, 1], [76, 3, 1], [74, 4, 2]] }, // G
+  { bass: 40, chord: [59, 64, 67], melody: [[76, 0, 1], [74, 1, 1], [71, 2, 2], [69, 4, 2]] }, // Em
+  { bass: 45, chord: [60, 64, 69], melody: [[67, 0, 2], [69, 2, 1], [71, 3, 1], [69, 4, 2]] }, // Am
+  { bass: 43, chord: [59, 62, 67], melody: [[67, 0, 6]] }, // G
+];
+const NB: Bar[] = [
+  { bass: 36, chord: [60, 64, 67], melody: [[76, 0, 2], [79, 2, 2], [81, 4, 2]] }, // C
+  { bass: 43, chord: [59, 62, 67], melody: [[79, 0, 3], [76, 3, 1], [74, 4, 2]] }, // G
+  { bass: 45, chord: [60, 64, 69], melody: [[76, 0, 1], [74, 1, 1], [71, 2, 1], [74, 3, 1], [76, 4, 2]] }, // Am
+  { bass: 40, chord: [59, 64, 67], melody: [[71, 0, 4], [69, 4, 2]] }, // Em
+  { bass: 36, chord: [60, 64, 67], melody: [[67, 0, 2], [69, 2, 1], [71, 3, 1], [74, 4, 2]] }, // C
+  { bass: 38, chord: [62, 66, 69], melody: [[76, 0, 2], [74, 2, 2], [71, 4, 2]] }, // D
+  { bass: 40, chord: [59, 64, 67], melody: [[69, 0, 2], [71, 2, 1], [69, 3, 1], [64, 4, 2]] }, // Em
+  { bass: 43, chord: [59, 62, 67], melody: [[67, 0, 6]] }, // G
+];
+export const NAINAI_SCORE: Bar[] = [...NA, ...NB];
+
+/** Whose tune plays: Rosie's waltz or 奶奶's (same length, so a loop position means the same in both). */
+export type Tune = "rosie" | "nainai";
+let tune: Tune = "rosie";
+export function setTune(t: Tune) {
+  tune = t;
+}
 /** Bars in one full loop (every pass once). */
 export const LOOP_BARS = SCORE.length * PASSES.length;
 
@@ -66,12 +100,13 @@ export const LOOP_BARS = SCORE.length * PASSES.length;
 export function barAt(n: number): Bar & { lead: Lead; pad: boolean; arpeggio: boolean } {
   const i = ((n % LOOP_BARS) + LOOP_BARS) % LOOP_BARS;
   const lead = PASSES[Math.floor(i / SCORE.length)]!;
-  const bar = SCORE[i % SCORE.length]!;
+  const bar = (tune === "nainai" ? NAINAI_SCORE : SCORE)[i % SCORE.length]!;
   // The thinned pass keeps only the first note of each bar: the tune is remembered, not played.
   const melody = lead === "none" ? [] : lead === "sparse" ? bar.melody.slice(0, 1) : bar.melody;
   // The accordion pad colours the warm phrase and the melody-less pass.
   const inB = i % SCORE.length >= A.length;
-  return { ...bar, melody, lead, pad: inB || lead === "none", arpeggio: lead === "none" };
+  // 奶奶's tune has no accordion: plucked strings and the music box only.
+  return { ...bar, melody, lead, pad: tune === "rosie" && (inB || lead === "none"), arpeggio: lead === "none" };
 }
 
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -200,6 +235,12 @@ export function playBar(c: Ctx, out: AudioNode, n: number, at: number) {
   if (bar.arpeggio) [0, 2, 4].forEach((s, i) => musicBox(c, out, at + s * e, bar.chord[i % bar.chord.length]!, 0.02));
   for (const [midi, start, len] of bar.melody) {
     if (bar.lead === "musicbox") musicBox(c, out, at + start * e, midi - 12, 0.05);
+    else if (tune === "nainai") {
+      // Plucked lead; a long note is rolled (轮指): quick soft repeats that fade.
+      const peak = bar.lead === "sparse" ? 0.05 : 0.07;
+      pluck(c, out, at + start * e, midi, peak, 1.1);
+      if (len >= 3) for (let k = 1; k < len * 2; k++) pluck(c, out, at + start * e + k * (e / 2), midi, peak * (0.45 - k * 0.03), 0.4);
+    }
     else piano(c, out, at + start * e, midi, len * e, bar.lead === "sparse" ? 0.045 : 0.06);
   }
 }

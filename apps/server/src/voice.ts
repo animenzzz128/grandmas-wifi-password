@@ -9,12 +9,15 @@
  * Only Grandma's own lines go to ElevenLabs, never anything the player typed.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 export interface VoiceOptions {
   apiKey: string;
+  /** Rosie's voice (English). */
   voiceId: string;
+  /** A Chinese Grandma's voice (奶奶, docs/17). Without it she isn't spoken here, and the browser's Mandarin voice reads her lines. */
+  voiceIdZh?: string;
   /** ElevenLabs model, e.g. eleven_flash_v2_5 (fast and half price) or eleven_multilingual_v2. */
   model: string;
   /** Characters a UTC day may synthesise (cached lines don't count). */
@@ -69,24 +72,36 @@ export class GrandmaVoice {
     }
   }
 
-  private cacheKey(text: string, mood: string): string {
-    const o = this.opts;
-    return createHash("sha256").update(`${o.voiceId}|${o.model}|${mood}|${text}`).digest("hex").slice(0, 32);
+  /** The languages there's a voice for. */
+  get langs(): string[] {
+    return ["en", ...(this.opts.voiceIdZh ? ["zh-CN"] : [])];
   }
 
-  /** MP3 audio of Grandma saying `text` in `mood`. Throws VoiceUnavailable when the day's cap is reached. */
-  async say(rawText: string, mood: string): Promise<Uint8Array> {
+  /** Each Grandma speaks in her own voice: an English voice reading Chinese sounds like neither. */
+  private voiceFor(lang: string): string {
+    if (!lang.startsWith("zh")) return this.opts.voiceId;
+    if (!this.opts.voiceIdZh) throw new VoiceUnavailable("no Chinese voice set up");
+    return this.opts.voiceIdZh;
+  }
+
+  private cacheKey(voiceId: string, text: string, mood: string): string {
+    return createHash("sha256").update(`${voiceId}|${this.opts.model}|${mood}|${text}`).digest("hex").slice(0, 32);
+  }
+
+  /** MP3 audio of Grandma saying `text` in `mood`, in her language's voice. Throws VoiceUnavailable when the day's cap is reached. */
+  async say(rawText: string, mood: string, lang = "en"): Promise<Uint8Array> {
     const text = speakable(rawText);
     if (!text) throw new VoiceUnavailable("nothing to say");
+    const voiceId = this.voiceFor(lang);
     const settings = VOICE_SETTINGS[mood] ?? VOICE_SETTINGS.happy!;
-    const file = join(this.opts.cacheDir, `${this.cacheKey(text, mood in VOICE_SETTINGS ? mood : "happy")}.mp3`);
+    const file = join(this.opts.cacheDir, `${this.cacheKey(voiceId, text, mood in VOICE_SETTINGS ? mood : "happy")}.mp3`);
     if (existsSync(file)) return readFileSync(file);
 
     this.rollDay();
     if (this.used + text.length > this.opts.dailyChars) throw new VoiceUnavailable("daily voice budget used");
     this.used += text.length;
 
-    const url = `${this.opts.baseUrl ?? "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(this.opts.voiceId)}?output_format=mp3_44100_64`;
+    const url = `${this.opts.baseUrl ?? "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_64`;
     const res = await (this.opts.fetch ?? fetch)(url, {
       method: "POST",
       headers: { "xi-api-key": this.opts.apiKey, "content-type": "application/json", accept: "audio/mpeg" },
@@ -105,5 +120,140 @@ export class GrandmaVoice {
     const audio = new Uint8Array(await res.arrayBuffer());
     writeFileSync(file, audio);
     return audio;
+  }
+}
+
+/** What GrandmaVoice and ClonedVoice share: one Grandma's voice in one or more languages. */
+export interface Speaker {
+  langs: string[];
+  say(text: string, mood: string, lang?: string): Promise<Uint8Array>;
+}
+
+export interface ClonedVoiceOptions {
+  /** The OpenRouter key (the same one Grandma's brain uses). */
+  apiKey: string;
+  /** A speech model that clones from a reference clip, e.g. fish-audio/s2.1-pro (about 2 s a line; Qwen's cloning took 20-30 s and cut lines short, 12-13). */
+  model: string;
+  /** Her reference recording (WAV) and its transcript: apps/server/voices/<grandma>.wav and .json. */
+  refAudio: Uint8Array;
+  refText: string;
+  /** The language this voice speaks ("zh-CN"). */
+  lang: string;
+  /** Characters a UTC day may synthesise; lines already in her library don't count. */
+  dailyChars: number;
+  /** Her library: every line spoken once is kept here, so it never costs again. */
+  cacheDir: string;
+  baseUrl?: string;
+  fetch?: typeof fetch;
+  now?: () => Date;
+}
+
+/** Slower when sleepy or wistful. Her reference clip is already an old lady's pace. */
+const CLONE_SPEED: Record<string, number> = { sleepy: 0.85, nostalgic: 0.92, worried: 0.95 };
+
+/**
+ * A Grandma's own voice for lines nobody recorded ahead (12-13): OpenRouter's speech endpoint, cloning her from the
+ * reference clip her voice bank was recorded from, so a model-written reply sounds like her fixed lines.
+ * - Each new line is synthesised once and kept in her library (cacheDir, with index.jsonl of what each file says);
+ *   the same line later, in any visit, is read from disk for free.
+ * - A daily character cap, like GrandmaVoice. Past it the client shows her words with one of her mood sounds.
+ * - Only her own lines are sent (app.ts checks), with her reference clip; never anything the player typed.
+ */
+export class ClonedVoice implements Speaker {
+  readonly provider = "openrouter";
+  private day = "";
+  private used = 0;
+  private ref: string;
+  private refId: string;
+
+  constructor(private opts: ClonedVoiceOptions) {
+    mkdirSync(opts.cacheDir, { recursive: true });
+    this.ref = `data:audio/wav;base64,${Buffer.from(opts.refAudio).toString("base64")}`;
+    this.refId = createHash("sha256").update(opts.refAudio).digest("hex").slice(0, 12);
+  }
+
+  get langs(): string[] {
+    return [this.opts.lang];
+  }
+
+  get usedToday(): number {
+    this.rollDay();
+    return this.used;
+  }
+
+  private rollDay() {
+    const day = (this.opts.now?.() ?? new Date()).toISOString().slice(0, 10);
+    if (day !== this.day) {
+      this.day = day;
+      this.used = 0;
+    }
+  }
+
+  /** The library file for a line: same voice, model, pace and words → same file. */
+  fileFor(text: string, mood: string): string {
+    const speed = CLONE_SPEED[mood] ?? 1;
+    const key = createHash("sha256").update(`${this.refId}|${this.opts.model}|${speed}|${text}`).digest("hex").slice(0, 32);
+    return join(this.opts.cacheDir, `${key}.mp3`);
+  }
+
+  async say(rawText: string, mood: string): Promise<Uint8Array> {
+    const text = speakable(rawText);
+    if (!text) throw new VoiceUnavailable("nothing to say");
+    const file = this.fileFor(text, mood);
+    if (existsSync(file)) return readFileSync(file);
+
+    this.rollDay();
+    if (this.used + text.length > this.opts.dailyChars) throw new VoiceUnavailable("daily voice budget used");
+    this.used += text.length;
+
+    const res = await (this.opts.fetch ?? fetch)(`${this.opts.baseUrl ?? "https://openrouter.ai/api/v1"}/audio/speech`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.opts.apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: this.opts.model,
+        input: text,
+        response_format: "mp3",
+        speed: CLONE_SPEED[mood] ?? 1,
+        // No `voice`: the recording is the voice.
+        input_references: [
+          { type: "input_audio", input_audio: { data: this.ref } },
+          { type: "text", text: this.opts.refText },
+        ],
+      }),
+    }).catch((err: unknown) => {
+      this.used -= text.length;
+      console.error(`[voice] OpenRouter speech: ${String(err).slice(0, 200)}`);
+      throw new VoiceUnavailable("speech request failed");
+    });
+    if (!res.ok) {
+      this.used -= text.length; // nothing was spoken
+      const detail = await res.text().catch(() => "");
+      console.error(`[voice] OpenRouter speech ${res.status}: ${detail.slice(0, 200)}`);
+      throw new VoiceUnavailable(`OpenRouter speech ${res.status}`);
+    }
+    const audio = new Uint8Array(await res.arrayBuffer());
+    if (audio.length < 1000) {
+      this.used -= text.length;
+      throw new VoiceUnavailable("speech came back empty");
+    }
+    writeFileSync(file, audio);
+    appendFileSync(join(this.opts.cacheDir, "index.jsonl"), JSON.stringify({ file: basename(file), mood, text, model: this.opts.model, at: new Date().toISOString() }) + "\n");
+    return audio;
+  }
+}
+
+/** Each Grandma in her own voice: lines go to the voice for their language, or none (the client then shows text). */
+export class Voices implements Speaker {
+  constructor(private byLang: { lang: string; voice: Speaker }[]) {}
+
+  get langs(): string[] {
+    return this.byLang.map((v) => v.lang);
+  }
+
+  say(text: string, mood: string, lang = "en"): Promise<Uint8Array> {
+    const zh = lang.startsWith("zh");
+    const hit = this.byLang.find((v) => v.lang.startsWith("zh") === zh);
+    if (!hit) return Promise.reject(new VoiceUnavailable(`no voice for ${lang}`));
+    return hit.voice.say(text, mood, lang);
   }
 }

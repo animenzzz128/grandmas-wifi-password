@@ -62,3 +62,31 @@ describe("content proposals (eval:probe --patch)", () => {
     expect(loadWorld().facts.find((f) => f.id === "f_garden")!.text).not.toContain("still get half");
   });
 });
+
+describe("奶奶's probes (probes.nainai.v1.json, docs/17)", () => {
+  const nainai = loadWorld("nainai");
+  const zhProbes = loadProbes("probes.nainai.v1.json");
+  const results = runObvious(nainai, zhProbes.obvious, 4);
+
+  it("every promised route works, and every part has ten or more direct questions", () => {
+    const failed = runReach(nainai, loadScene("nainai-living-room"), zhProbes.reach, 4).filter((r) => r.hits < r.runs);
+    expect(failed.map((r) => `${r.recipe} ${r.ask ?? `show ${r.show}`}: ${r.hits}/${r.runs} "${r.sample.slice(0, 60)}"`)).toEqual([]);
+    expect(Object.keys(zhProbes.obvious).sort()).toEqual((nainai.parts ?? []).map((p) => p.id).sort());
+    for (const qs of Object.values(zhProbes.obvious)) expect(qs.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("no note falls to direct questions, and a part with a hop never does", () => {
+    expect(results.filter((o) => o.fallsToDirectQuestions).map((o) => o.recipe)).toEqual([]);
+    const byId = new Map((nainai.parts ?? []).map((p) => [p.id, p]));
+    const dishonest: string[] = [];
+    for (const o of results) {
+      const ids = partsOf(nainai, o.recipe)!;
+      o.parts.forEach((p, i) => {
+        const part = byId.get(ids[i]!)!;
+        if (part.hops > 0 && (p.best?.hits ?? 0) * 2 >= o.runs) dishonest.push(`${part.id} (hops ${part.hops}) in ${o.recipe}: "${p.best!.question}"`);
+      });
+    }
+    expect(dishonest).toEqual([]);
+  });
+});
+

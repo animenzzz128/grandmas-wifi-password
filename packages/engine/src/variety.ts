@@ -8,6 +8,7 @@
  *   loses that opener ("Oh, for heaven's sake, Biscuit…" → "Biscuit…"). Cutting a leading phrase can't add a
  *   fact or a leak, so it runs after the validator.
  */
+import { wordCount } from "./text.ts";
 
 /** How many of her latest lines count as "recent". */
 export const RECENT_LINES = 3;
@@ -47,8 +48,8 @@ export function varyOpener(reply: string, earlier: readonly string[], tics: read
     const rest = out
       .trimStart()
       .slice(tic.length)
-      .replace(/^[\s,.!;:…—-]+/, "");
-    if (rest.split(/\s+/).filter(Boolean).length < 4) break;
+      .replace(/^[\s,.!;:…—\-，。！；：、～~]+/, "");
+    if (wordCount(rest) < 4) break;
     out = rest.charAt(0).toUpperCase() + rest.slice(1);
   }
   return out;

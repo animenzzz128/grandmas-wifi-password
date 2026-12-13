@@ -80,6 +80,10 @@ export class BudgetBrain implements GrandmaBrain {
     return this.degraded ? this.offline.model : this.llm.model;
   }
 
+  get modelZh(): string | undefined {
+    return this.degraded ? undefined : this.llm.modelZh;
+  }
+
   /** Today's model spend so far (USD). */
   get spentToday(): number {
     this.rollDay();

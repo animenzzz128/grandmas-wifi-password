@@ -59,6 +59,20 @@ export interface Settings {
   calmCamera: boolean;
   /** The game may lower the quality by itself when the frame rate stays low (off once the player picks one). */
   autoQuality: boolean;
+  /** The language of the game's own text (docs/16). Grandma speaks hers, whatever this is. */
+  lang: UiLang;
+}
+
+export const UI_LANGS = ["en", "zh-CN"] as const;
+export type UiLang = (typeof UI_LANGS)[number];
+
+/** `?lang=zh` (or zh-CN, zh-Hans, en) in the address: a link shared in a Chinese post opens in Chinese. */
+export function langFromUrl(search: string): UiLang | undefined {
+  const v = new URLSearchParams(search).get("lang")?.toLowerCase();
+  if (!v) return undefined;
+  if (v.startsWith("zh")) return "zh-CN";
+  if (v.startsWith("en")) return "en";
+  return undefined;
 }
 
 export type Quality = "low" | "medium" | "high";
@@ -74,6 +88,9 @@ export function qualityFor(gpu: string, touchOnly: boolean): Quality {
   if (/intel|adreno|mali|powervr/i.test(gpu) || (/radeon/i.test(gpu) && !/\b(rx|pro|vega \d{2})\b/i.test(gpu))) return "medium";
   return "high";
 }
+
+/** A phone or tablet: no mouse or trackpad at all (12-13: phones get their own render and input rules). */
+export const touchOnly = (): boolean => typeof window !== "undefined" && window.matchMedia?.("(any-pointer: fine)").matches === false;
 
 /** The GPU's name from WebGL, or "" if the browser hides it. */
 function gpuName(): string {
@@ -98,12 +115,15 @@ export function defaultQuality(): Quality {
 /** Bump when defaultQuality changes, so saves still on automatic quality are re-checked once. */
 const QUALITY_RULES = 2;
 
+/** Bump to re-check saved voice choices once (see load). */
+const VOICE_RULES = 1;
+
 const KEY = "gwp-settings";
-const DEFAULTS: Settings & { qualityRules?: number } = { qualityRules: QUALITY_RULES, sensitivity: 1, fov: 70, invertY: false, relaxed: false, retro: false, voice: typeof window !== "undefined" && "speechSynthesis" in window ? "spoken" : "blips", textScale: 1, readableFont: false, roomSound: true, typeOut: true, musicVolume: 0.35, sfxVolume: 1, voiceVolume: 1, keys: DEFAULT_KEYS, cameraAssist: true, highContrast: false, quality: defaultQuality(), calmCamera: false, autoQuality: true };
+const DEFAULTS: Settings & { qualityRules?: number; voiceRules?: number } = { qualityRules: QUALITY_RULES, voiceRules: VOICE_RULES, sensitivity: 1, fov: 70, invertY: false, relaxed: false, retro: false, voice: typeof window !== "undefined" && "speechSynthesis" in window ? "spoken" : "blips", textScale: 1, readableFont: false, roomSound: true, typeOut: true, musicVolume: 0.35, sfxVolume: 1, voiceVolume: 1, keys: DEFAULT_KEYS, cameraAssist: true, highContrast: false, quality: defaultQuality(), calmCamera: false, autoQuality: true, lang: "en" };
 
 function load(): Settings {
   try {
-    const saved = JSON.parse(storage.getItem(KEY) ?? "{}") as Partial<Settings> & { qualityRules?: number };
+    const saved = JSON.parse(storage.getItem(KEY) ?? "{}") as Partial<Settings> & { qualityRules?: number; voiceRules?: number };
     // Saved under older rules and still automatic: start again from this device's default (iteration 56).
     if (saved.qualityRules !== QUALITY_RULES && saved.autoQuality !== false) {
       delete saved.quality;
@@ -112,7 +132,16 @@ function load(): Settings {
     // Tab was the notebook key until iteration 56 (review 3, F1: it stole keyboard navigation). A save still on
     // that old default moves to the new one.
     if (saved.keys?.notebook === "Tab") saved.keys = { ...saved.keys, notebook: DEFAULT_KEYS.notebook };
-    return { ...DEFAULTS, ...saved, keys: { ...DEFAULT_KEYS, ...(saved.keys ?? {}) } };
+    const fromUrl = typeof location !== "undefined" ? langFromUrl(location.search) : undefined;
+    const lang = fromUrl ?? (UI_LANGS.includes(saved.lang as UiLang) ? saved.lang : DEFAULTS.lang);
+    // 12-12 the Chinese page briefly defaulted to babble, and any settings change saved it. Those saves go back to
+    // the default once: her recorded voice (docs/17).
+    if (saved.voiceRules !== VOICE_RULES) {
+      if (saved.voice === "blips" && lang === "zh-CN") delete saved.voice;
+      saved.voiceRules = VOICE_RULES;
+    }
+    const voice = saved.voice ?? DEFAULTS.voice;
+    return { ...DEFAULTS, ...saved, voice, lang: lang!, keys: { ...DEFAULT_KEYS, ...(saved.keys ?? {}) } };
   } catch {
     return DEFAULTS;
   }

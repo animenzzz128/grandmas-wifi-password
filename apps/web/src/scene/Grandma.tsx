@@ -116,12 +116,31 @@ export interface SipClearance {
 /** How many body triangles the cardigan hides (for the dev checks). */
 let hiddenBodyTriangles = 0;
 
-const GRANDMA_OUTFIT: Outfit = {
-  top: "#efe2cc",
-  bottom: "#4f5a7a",
-  legs: "#c9a58a",
-  shoes: "#3a2a22",
-  cardigan: "#8e5b7e",
+/**
+ * How each Grandma dresses (docs/17): Rosie in a lilac cardigan over a blouse and skirt, a granny-square blanket and
+ * a china teacup; 奶奶 in a navy padded jacket (棉袄) with knotted frog buttons (盘扣) over dark trousers and black
+ * cloth shoes, a camel wool blanket on her knees and green tea in a glass.
+ */
+export type GrandmaLook = "rosie" | "nainai";
+interface LookSpec {
+  outfit: Outfit;
+  buttons: "round" | "frog";
+  blanket: () => CanvasTexture;
+  cup: { color: string; opacity: number; band?: string; tea: string; teaOpacity: number };
+}
+const LOOKS: Record<GrandmaLook, LookSpec> = {
+  rosie: {
+    outfit: { top: "#efe2cc", bottom: "#4f5a7a", legs: "#c9a58a", shoes: "#3a2a22", cardigan: "#8e5b7e" },
+    buttons: "round",
+    blanket: () => grannySquares(),
+    cup: { color: "#f3ede2", opacity: 1, band: "#c46a7a", tea: "#7a4a22", teaOpacity: 1 },
+  },
+  nainai: {
+    outfit: { top: "#e9e4d8", bottom: "#2a2a2f", legs: "#2a2a2f", shoes: "#151413", cardigan: "#2d3a5e" },
+    buttons: "frog",
+    blanket: () => woolBlanket(),
+    cup: { color: "#eaf3ef", opacity: 0.32, tea: "#a99238", teaOpacity: 0.85 },
+  },
 };
 
 /**
@@ -129,7 +148,7 @@ const GRANDMA_OUTFIT: Outfit = {
  * blouse, skirt, stockings and shoes on it, and wrap a loose buttoned cardigan around the top.
  * Must run in the rest pose, before posing.
  */
-function dress(mesh: SkinnedMesh) {
+function dress(mesh: SkinnedMesh, look: LookSpec) {
   const g = mesh.geometry.clone(); // the loaded model is cached and shared: never edit it in place
   mesh.geometry = g;
   const pos = g.getAttribute("position") as BufferAttribute;
@@ -137,7 +156,7 @@ function dress(mesh: SkinnedMesh) {
   const region = regionsOf(mesh);
   const { midZ, line, yTop, yBot } = softenChest(mesh);
   setRegions(mesh, region);
-  const bodyMat = clothMaterial(mesh.material as MeshStandardMaterial, GRANDMA_OUTFIT);
+  const bodyMat = clothMaterial(mesh.material as MeshStandardMaterial, look.outfit);
   mesh.material = bodyMat;
 
   // The cardigan: the top's triangles, puffed out a little.
@@ -179,19 +198,58 @@ function dress(mesh: SkinnedMesh) {
   shell.updateMatrixWorld(true);
   shell.bind(mesh.skeleton, mesh.bindMatrix);
 
-  // Four buttons down the front.
-  const buttonMat = new MeshStandardMaterial({ color: "#efe2cc", roughness: 0.5 });
+  // Buttons down the front: Rosie's four round ones; 奶奶's knotted cloth frog buttons (盘扣), a loop and a knot
+  // on a short bar across the opening.
+  const frog = look.buttons === "frog";
+  const buttonMat = new MeshStandardMaterial({ color: frog ? "#1d2440" : "#efe2cc", roughness: frog ? 0.7 : 0.5 });
   const spine2 = mesh.skeleton.getBoneByName("spine_02")!;
   const spine3 = mesh.skeleton.getBoneByName("spine_03")!;
   const y3 = spine3.getWorldPosition(new Vector3()).y;
-  for (let i = 0; i < 4; i++) {
-    const y = yBot + (yTop - yBot) * (0.12 + 0.22 * i);
-    const button = new Mesh(new CylinderGeometry(0.009, 0.009, 0.005, 8), buttonMat);
-    button.rotation.x = Math.PI / 2;
-    button.position.set(0, y, Math.min(midZ(y), line(y)) + PUFF + 0.004);
+  const count = frog ? 5 : 4;
+  for (let i = 0; i < count; i++) {
+    const y = yBot + (yTop - yBot) * (frog ? 0.1 + 0.19 * i : 0.12 + 0.22 * i);
+    const z = Math.min(midZ(y), line(y)) + PUFF + 0.004;
+    const button = new Group();
+    if (frog) {
+      const bar = new Mesh(new BoxGeometry(0.05, 0.005, 0.004), buttonMat);
+      const knot = new Mesh(new SphereGeometry(0.0055, 8, 6), buttonMat);
+      knot.position.x = 0.012;
+      const loop = new Mesh(new TorusGeometry(0.007, 0.0022, 5, 10), buttonMat);
+      loop.position.x = -0.014;
+      button.add(bar, knot, loop);
+    } else {
+      const disc = new Mesh(new CylinderGeometry(0.009, 0.009, 0.005, 8), buttonMat);
+      disc.rotation.x = Math.PI / 2;
+      button.add(disc);
+    }
+    button.position.set(0, y, z);
     button.updateMatrixWorld(true);
     (y > y3 ? spine3 : spine2).attach(button);
   }
+}
+
+/** 奶奶's lap blanket: camel wool with a dark-red and cream border at each end (a Shanghai-made 毛毯). */
+function woolBlanket(): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#b98a5c";
+  g.fillRect(0, 0, 64, 64);
+  for (let y = 0; y < 64; y += 2) {
+    g.fillStyle = y % 4 ? "rgba(255,240,210,0.08)" : "rgba(60,30,10,0.08)";
+    g.fillRect(0, y, 64, 1);
+  }
+  for (const y0 of [4, 52]) {
+    g.fillStyle = "#7c2a1e";
+    g.fillRect(0, y0, 64, 3);
+    g.fillStyle = "#efe2c6";
+    g.fillRect(0, y0 + 4, 64, 2);
+    g.fillStyle = "#7c2a1e";
+    g.fillRect(0, y0 + 7, 64, 1);
+  }
+  const t = new CanvasTexture(c);
+  t.magFilter = NearestFilter;
+  return t;
 }
 
 /** A local axis for `bone` that matches the model's X axis right now (for nodding about X). */
@@ -267,7 +325,8 @@ const MOOD_POSE: Record<string, { lean: number; pitch: number; tilt: number; lau
 const NEUTRAL = { lean: 0, pitch: 0, tilt: 0, laugh: 0 };
 const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * Math.min(1, dt * rate);
 
-function build(bodySrc: Object3D, hairSrc: Object3D): Built {
+function build(bodySrc: Object3D, hairSrc: Object3D, lookId: GrandmaLook = "rosie"): Built {
+  const look = LOOKS[lookId];
   const body = cloneSkinned(bodySrc) as Group;
   body.updateMatrixWorld(true);
   const bone = (n: string) => {
@@ -283,7 +342,7 @@ function build(bodySrc: Object3D, hairSrc: Object3D): Built {
     else if (o instanceof Mesh && /hair/i.test((o.material as Material).name)) o.material = hairMaterial(o.material as Material);
     if (o instanceof Mesh) o.frustumCulled = false; // skinned bounds don't follow the pose
   });
-  for (const m of dressing) dress(m); // after the traversal: dress() adds a mesh to the tree
+  for (const m of dressing) dress(m, look); // after the traversal: dress() adds a mesh to the tree
 
   const head = bone("Head");
   // Hair and glasses are modelled around the rest pose: attach them to the head before posing.
@@ -397,7 +456,7 @@ function build(bodySrc: Object3D, hairSrc: Object3D): Built {
   const blanketWidth = 2 * (legSpan + BLANKET_OVERHANG);
   const drape = { sag: BLANKET_SAG, lift: 0 };
   drape.lift = liftToClear(hips, knees, blanketWidth, drape, thighPoints.filter((p) => along(p) > BLANKET_CLEARS_FROM), BLANKET_GAP);
-  const blanketMat = new MeshStandardMaterial({ map: grannySquares(), roughness: 0.95, side: DoubleSide });
+  const blanketMat = new MeshStandardMaterial({ map: look.blanket(), roughness: 0.95, side: DoubleSide });
   const blanket = new Mesh(drapedBlanket(hips, knees, blanketWidth, drape), blanketMat);
   body.add(blanket);
   let underBlanket = 0;
@@ -469,15 +528,16 @@ function build(bodySrc: Object3D, hairSrc: Object3D): Built {
   });
 
   // Her teacup, held in the right hand on her lap; the tea level follows the tea meter.
-  const cupMat = new MeshStandardMaterial({ color: "#f3ede2", roughness: 0.35 });
+  const cupMat = new MeshStandardMaterial({ color: look.cup.color, roughness: look.cup.opacity < 1 ? 0.08 : 0.35, transparent: look.cup.opacity < 1, opacity: look.cup.opacity });
   const cup = new Group();
   const cupBody = new Mesh(new CylinderGeometry(0.03, 0.022, 0.055, 12, 1, true), cupMat);
   cupBody.material.side = DoubleSide;
   const cupBase = new Mesh(new CylinderGeometry(0.022, 0.022, 0.004, 12), cupMat);
   cupBase.position.y = -0.0275;
-  const band = new Mesh(new CylinderGeometry(0.0305, 0.0295, 0.008, 12, 1, true), new MeshStandardMaterial({ color: "#c46a7a", roughness: 0.4 }));
+  const band = new Mesh(new CylinderGeometry(0.0305, 0.0295, 0.008, 12, 1, true), new MeshStandardMaterial({ color: look.cup.band ?? "#ffffff", roughness: 0.4 }));
   band.position.y = 0.014;
-  const tea = new Mesh(new CylinderGeometry(0.027, 0.022, 0.045, 12), new MeshStandardMaterial({ color: "#7a4a22", roughness: 0.2 }));
+  band.visible = Boolean(look.cup.band);
+  const tea = new Mesh(new CylinderGeometry(0.027, 0.022, 0.045, 12), new MeshStandardMaterial({ color: look.cup.tea, roughness: 0.2, transparent: look.cup.teaOpacity < 1, opacity: look.cup.teaOpacity }));
   tea.position.y = -0.0045;
   cup.add(cupBody, cupBase, band, tea);
   const handR = bone("hand_r");
@@ -626,7 +686,8 @@ const tmp = new Quaternion();
 export function GrandmaModel({ size, highlight }: { size: Vec3; highlight: boolean }) {
   const bodyGltf = useGLTF(BODY_URL);
   const hairGltf = useGLTF(HAIR_URL);
-  const built = useMemo(() => build(bodyGltf.scene, hairGltf.scene), [bodyGltf, hairGltf]);
+  const look: GrandmaLook = useGame((s) => (s.scene?.world_id === "nainai" ? "nainai" : "rosie"));
+  const built = useMemo(() => build(bodyGltf.scene, hairGltf.scene, look), [bodyGltf, hairGltf, look]);
   useHighlight(built.root, highlight, "#2a1f30");
 
   const busy = useGame((s) => s.busy);

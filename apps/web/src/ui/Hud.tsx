@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGame, partsLine } from "../store.ts";
 import { api } from "../api.ts";
-import { t } from "../strings.ts";
-import { babble, chime, duckMusic, snore, startClock, startMusic, startWind, stopClock, stopMusic, toggleMute } from "../audio.ts";
-import { canListen, listen, speak, stopSpeaking } from "../voice.ts";
-import { useSettings } from "../settings.ts";
+import { t, uiLang } from "../strings.ts";
+import { babble, chime, selectGrains, duckMusic, snore, startClock, startMusic, startWind, stopClock, stopMusic, toggleMute } from "../audio.ts";
+import { canListen, listen, markMicOffline, speak, stopSpeaking } from "../voice.ts";
+import { touchOnly, useSettings } from "../settings.ts";
 import { SettingsCard } from "./Settings.tsx";
 import { CardStrip } from "./Cards.tsx";
 import { Smudged } from "./Smudged.tsx";
@@ -16,6 +16,7 @@ import { saveNoteStars } from "../noteStars.ts";
 import { ExamineCard } from "./Examine.tsx";
 import { saveDailyRecord } from "../daily.ts";
 import { revealPlan, typedLength } from "../typeout.ts";
+import { memoirOf } from "../memoir.ts";
 
 function Teacup() {
   const run = useGame((s) => s.run)!;
@@ -46,7 +47,7 @@ function Teacup() {
 function ModeBadge() {
   const health = useGame((s) => s.health);
   if (!health || !import.meta.env.DEV) return null;
-  return <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: health.model ?? "" })}</div>;
+  return <div className="badge">{health.grandmaMode === "mock" ? t("mode.mock") : t("mode.llm", { model: (uiLang === "zh-CN" && health.modelZh) || health.model || "" })}</div>;
 }
 
 function PinnedNote() {
@@ -97,6 +98,25 @@ function Objectives() {
   );
 }
 
+/** Her memoir (docs/14 P9): every memory she has told you, across visits, in her own words. */
+function MemoirSection({ name, grandma }: { name: string; grandma: string }) {
+  const m = memoirOf(grandma);
+  if (!m.total) return null;
+  return (
+    <details className="group memoir">
+      <summary>
+        <h4>{t("memoir.count", { name, n: m.heard, total: m.total })}</h4>
+      </summary>
+      {m.lines.map((l) => (
+        <p key={l} className="entry">
+          “{l}”
+        </p>
+      ))}
+      <p className="hint">{t("memoir.hint")}</p>
+    </details>
+  );
+}
+
 /** Tab: everything the player has learned so far, grouped, with the sentence it came from. */
 function NotebookCard() {
   const run = useGame((s) => s.run)!;
@@ -123,7 +143,7 @@ function NotebookCard() {
         </div>
       )}
       {notebook.length === 0 && pins.length === 0 && <p>{t("notebook.empty")}</p>}
-      {pins.length === 0 && <p className="hint">{t("notebook.pinHint")}</p>}
+      {pins.length === 0 && <p className="hint">{t(touchOnly() ? "notebook.pinHintTouch" : "notebook.pinHint")}</p>}
       {groups.map(
         (g) =>
           g.items.length > 0 && (
@@ -137,6 +157,7 @@ function NotebookCard() {
             </div>
           ),
       )}
+      <MemoirSection name={run.grandma.nickname ?? run.grandma.name} grandma={run.grandma.nickname ?? run.grandma.name} />
       <button className="ghost" onClick={() => openPanel(null)}>
         {t("close")}
       </button>
@@ -222,6 +243,10 @@ function AudioDirector() {
   const notes = useGame((s) => s.notebook.length);
   const status = useGame((s) => s.run?.status);
   const attempts = useGame((s) => s.run?.attemptsLeft ?? 0);
+  const blipTimer = useRef(0);
+  // 奶奶 babbles in her own syllables (audio.ts); Rosie in plain blips.
+  const herLang = useGame((s) => s.run?.lang);
+  useEffect(() => void selectGrains(herLang?.startsWith("zh") ? "nainai" : null), [herLang]);
   // Starts at 0 so the greeting (already in the log when the HUD mounts) is voiced too.
   const prev = useRef({ seq: 0, notes, status, attempts });
   useEffect(() => {
@@ -234,7 +259,15 @@ function AudioDirector() {
         const mood = fresh[0]!.mood;
         const mode = useSettings.getState().voice;
         if (mode === "spoken") speak(fresh.map((l) => l.text), mood);
-        else if (mode === "blips") babble(text, mood);
+        else if (mode === "blips") {
+          // Her mouth moves while the syllables play (Grandma.tsx reads grandmaSpeaking).
+          const secs = babble(text, mood);
+          if (secs > 0) {
+            useGame.setState({ grandmaSpeaking: true });
+            window.clearTimeout(blipTimer.current);
+            blipTimer.current = window.setTimeout(() => useGame.setState({ grandmaSpeaking: false }), secs * 1000);
+          }
+        }
       }
     }
     if (notes > p.notes) chime("note");
@@ -458,6 +491,7 @@ function AskBar() {
   const listening = useGame((s) => s.listening);
   const voiceTick = useGame((s) => s.voiceTick);
   const input = useRef<HTMLInputElement>(null);
+  const [micOk, setMicOk] = useState(canListen);
   /** Ask by voice: interim words fill the box; the final words are sent. */
   const startListening = () => {
     listen({
@@ -466,7 +500,14 @@ function AskBar() {
         setText("");
         void ask(words, { confidence }).then((ok) => !ok && setText(words));
       },
-      onError: (code) => useGame.getState().showHint(code === "not-allowed" ? t("talk.micDenied") : code === "unsupported" ? t("talk.micUnsupported") : t("talk.micError")),
+      onError: (code) => {
+        if (code === "network" || code === "service-not-allowed") {
+          markMicOffline();
+          setMicOk(false);
+          return useGame.getState().showHint(t("talk.micOffline"));
+        }
+        useGame.getState().showHint(code === "not-allowed" ? t("talk.micDenied") : code === "unsupported" ? t("talk.micUnsupported") : t("talk.micError"));
+      },
     });
   };
   const seenVoice = useRef(voiceTick);
@@ -492,7 +533,9 @@ function AskBar() {
     if (!q || useGame.getState().busy) return; // live state: two quick Enters in one tick send once
     setText("");
     if (!(await ask(q))) setText(q); // didn't reach her: keep the question so Enter retries it
-    input.current?.focus();
+    // On a phone the keyboard goes away so her answer (and her face) can be seen; on a computer keep typing.
+    if (touchOnly()) input.current?.blur();
+    else input.current?.focus();
   };
   return (
     <form
@@ -516,7 +559,7 @@ function AskBar() {
         }}
         onBlur={() => setTalking(false)}
       />
-      {canListen() && (
+      {micOk && (
         <button type="button" className={`mic ${listening ? "on" : ""}`} title={t("ask.mic")} disabled={!playing} onClick={startListening}>
           {listening ? "●" : "🎤"}
         </button>
@@ -580,7 +623,7 @@ function RouterCard() {
               aria-label={`${t("router.slot", { n: i + 1 })}${marks[i] === true ? ` (${t("router.partRight", { n: i + 1 })})` : ""}`}
               value={p}
               maxLength={40}
-              autoFocus={i === 0}
+              autoFocus={i === 0 && !touchOnly()} // a phone's keyboard only when the player taps the box
               placeholder={t("router.slot", { n: i + 1 })}
               onChange={(e) => {
                 const next = [...parts];
@@ -739,7 +782,7 @@ export function Hud() {
       <AudioDirector />
       <FpsMeter />
       {panel && (
-        <div className="panel-wrap" role="dialog" aria-labelledby="panel-title">
+        <div className={`panel-wrap panel-${panel.type}`} role="dialog" aria-labelledby="panel-title">
           {panel.type === "inspect" && <ExamineCard key={panel.objectId} objectId={panel.objectId} />}
           {panel.type === "note" && <NoteCard />}
           {panel.type === "router" && <RouterCard />}

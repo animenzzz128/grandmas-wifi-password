@@ -9,7 +9,8 @@ import type { RunState } from "./run.ts";
 import { RULES } from "./rules.ts";
 import { noteText, stars } from "./run.ts";
 import { noteParts, noteTopics, topicReadable, worldTopics } from "./topics.ts";
-import { factById, slotParts } from "./world.ts";
+import { factById, slotParts, worldLang } from "./world.ts";
+import { memoirFacts } from "./memoir.ts";
 
 export const MoodSchema = z.enum(["happy", "nostalgic", "teasing", "confused", "sleepy", "suspicious", "worried"]);
 
@@ -28,6 +29,8 @@ export const CreateRunRequest = z.strictObject({
   relaxed: z.boolean().optional(),
   /** Today's Daily Grandma (same Grandma and note for everyone); grandmaId and difficulty are ignored. */
   daily: z.boolean().optional(),
+  /** Whose daily: the Grandmas who speak this language ("en" Rosie, "zh-CN" 奶奶). English when absent. */
+  lang: z.enum(["en", "zh-CN"]).optional(),
   /** A specific puzzle (tests, the eval's AI player). Without it, a visit gets one of the difficulty's puzzles. */
   recipeId: z.string().max(64).optional(),
   /** The visit just finished: the next one avoids its puzzle when there's another ("Visit again"). */
@@ -111,6 +114,10 @@ export const RunView = z.strictObject({
   questionCount: z.number().int(),
   status: z.enum(["playing", "solved", "failed", "bedtime"]),
   greeting: z.string(),
+  /** The language she speaks ("en", "zh-CN"): the player asks in it, by keyboard or voice. */
+  lang: z.string().optional(),
+  /** How many memories her memoir has in all (memoir.ts). */
+  memoryTotal: z.number().int().optional(),
   relaxed: z.boolean(),
   /** Daily Grandma number, when this visit is the daily puzzle. */
   daily: z.number().int().optional(),
@@ -177,6 +184,8 @@ export const AskResponse = z.strictObject({
   misheard: z.strictObject({ heard: z.string(), said: z.string(), as: z.string() }).optional(),
   /** Labels of topic cards this reply brought up. */
   newTopics: z.array(z.string()).optional(),
+  /** The memoir keys of the memories this reply told (memoir.ts): opaque, for the cross-visit collection. */
+  memories: z.array(z.string()).optional(),
   run: RunView,
 });
 
@@ -201,10 +210,14 @@ export const HealthResponse = z.strictObject({
   ok: z.boolean(),
   grandmaMode: z.enum(["llm", "mock"]),
   model: z.string().optional(),
+  /** 奶奶's own model, when she has one (GRANDMA_MODEL_ZH); otherwise she uses `model` too. */
+  modelZh: z.string().optional(),
   /** Why the real Grandma is offline right now: today's budget is spent, or an operator switched her off. */
   degraded: z.enum(["budget", "kill"]).optional(),
-  /** Grandma's spoken voice: ElevenLabs through the server, or the player's browser voice. */
-  voice: z.enum(["elevenlabs", "browser"]).optional(),
+  /** Grandma's spoken voice: the server's (ElevenLabs, or 奶奶's cloned voice), or the player's browser voice. "elevenlabs" is the old name. */
+  voice: z.enum(["server", "elevenlabs", "browser"]).optional(),
+  /** The languages the server's voice speaks ("en" Rosie's, "zh-CN" 奶奶's). A Grandma in another uses the browser's. */
+  voiceLangs: z.array(z.string()).optional(),
   /** GoatCounter's count URL, when the operator turned page-view counting on (README, "Play stats"). */
   goatcounter: z.string().url().optional(),
 });
@@ -264,6 +277,8 @@ export function toRunView(state: RunState, world: GrandmaWorld, recipe: Recipe, 
     questionCount: state.questionCount,
     status: state.status,
     greeting,
+    lang: worldLang(world),
+    memoryTotal: memoirFacts(world).length,
     relaxed: Boolean(state.relaxed),
     ...(state.daily ? { daily: state.daily } : {}),
     topics: topicViews(state, world, recipe),

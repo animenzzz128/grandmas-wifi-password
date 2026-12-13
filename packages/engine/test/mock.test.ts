@@ -27,7 +27,7 @@ describe("the offline Grandma's asides (iteration 56)", () => {
           for (const id of out.distractor_ids) expect(slots.has(id), `${recipe.id}: "${q}" told ${id}`).toBe(false);
         }
     }
-  });
+  }, 30_000); // every note × 280 replies: slower as the part bank grows
 
   it("answers small talk warmly, without a memory", () => {
     for (const q of ["How are you today, Grandma?", "hi", "Hello!", "Thank you", "how's it going", "Good morning Grandma"]) expect(isSmallTalk(q), q).toBe(true);

@@ -4,7 +4,7 @@
   --accent: #c0563b;
   --panel: rgba(30, 22, 16, 0.82);
   --panel-ink: #f3e9d7;
-  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   color: var(--panel-ink);
 }
 
@@ -12,13 +12,14 @@
 /* Text size (Settings): every panel scales together, the 3D view doesn't. Zoom also scales vh/vw, so panel heights divide by it. */
 .card, .chat-log, .ask-bar, .top-left, .top-right, .prompt, .look-hint, .hint-toast, .loading-pill, .title-screen > :not(.panel-wrap) { zoom: var(--text-scale, 1); }
 /* Readable font (Settings): plain sans-serif with extra spacing, also for the handwritten note and router. */
-.readable, .readable * { font-family: Verdana, Tahoma, "Segoe UI", sans-serif !important; letter-spacing: 0.02em; word-spacing: 0.08em; }
+.readable, .readable * { font-family: Verdana, Tahoma, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important; letter-spacing: 0.02em; word-spacing: 0.08em; }
 .readable .chat-log, .readable .card { line-height: 1.5; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #1b140f; }
 
-/* The rough 3D look: render small, upscale without smoothing. */
+/* The rough 3D look: render small, upscale without smoothing. Not on phones (12-13): their high-density screens
+   turned it into stair-steps across her face. */
 #game-canvas { position: fixed !important; inset: 0; }
-#game-canvas canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+@media (any-pointer: fine) { #game-canvas canvas { image-rendering: pixelated; image-rendering: crisp-edges; } }
 
 button {
   font: inherit; cursor: pointer; border: 0; border-radius: 6px;
@@ -43,9 +44,10 @@ input {
 .controls { opacity: 0.7; font-size: 14px; }
 
 /* HUD */
-.hud { position: fixed; inset: 0; pointer-events: none; }
+/* Clear of the notch, the home bar and the on-screen keyboard (--kb, main.tsx) on phones (12-13). */
+.hud { position: fixed; top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); left: env(safe-area-inset-left, 0px); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); pointer-events: none; }
 .hud .card, .hud .ask-bar, .hud .chat-log, .hud .modal, .hud .stats { pointer-events: auto; }
-.top-left { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; }
+.top-left { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .top-right { position: absolute; top: 12px; right: 12px; }
 .hud-panel { background: var(--panel); border-radius: 8px; padding: 8px 12px; }
 .tea { display: flex; align-items: center; gap: 8px; }
@@ -57,7 +59,7 @@ input {
 
 .sticky {
   background: #f7e463; color: #3a3000; padding: 10px 12px; border-radius: 2px; transform: rotate(-1.5deg);
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35); font-family: "Comic Sans MS", "Segoe Print", cursive; max-width: 260px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35); font-family: "Comic Sans MS", "Segoe Print", "Kaiti SC", "STKaiti", "KaiTi", cursive; max-width: 260px;
 }
 .sticky small { display: block; margin-top: 6px; opacity: 0.75; font-family: inherit; }
 .sticky.big { font-size: 20px; max-width: 360px; margin: 8px auto; }
@@ -81,7 +83,8 @@ input {
 .bottom { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, 94vw); display: flex; flex-direction: column; gap: 6px; }
 .chat-log { max-height: calc(30vh / var(--text-scale, 1)); overflow-y: auto; background: var(--panel); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.35; }
 .line.player { color: #bfe0ff; }
-.line.system { opacity: 0.7; font-style: italic; }
+.line.system { opacity: 0.85; font-style: italic; }
+:lang(zh-CN) .line.system, :lang(zh-CN) .notebook-card .riddle, :lang(zh-CN) .notebook-card .memoir .entry { font-style: normal; } /* Chinese has no italics: slanted Han reads as broken (12-13) */
 .cost { margin-left: 8px; font-size: 12px; color: #e0a46a; }
 .ask-bar { display: flex; gap: 6px; position: relative; }
 .ask-bar.talking input { outline: 2px solid #f0c060; outline-offset: 1px; }
@@ -135,6 +138,7 @@ input {
 .card form { display: flex; gap: 6px; }
 .card form input { flex: 1; }
 .router-card { background: #1d2a1d; color: #9ff59f; font-family: Consolas, monospace; }
+:lang(zh-CN) .router-card { font-family: inherit; } /* Han characters in a monospace font sprawl and break badly (12-13) */
 .router-card input { font-family: Consolas, monospace; }
 .router-card input.wrong { border-color: #ff4d4d; background: #ffecec; }
 
@@ -215,6 +219,9 @@ details.controls summary { cursor: pointer; text-decoration: underline; }
 .examine-stage .examine-canvas { position: absolute !important; inset: 0; cursor: grab; touch-action: none; }
 .examine-stage .examine-canvas:active { cursor: grabbing; }
 .examine-hint { position: absolute; left: 8px; bottom: 6px; font-size: 12px; opacity: 0.7; pointer-events: none; }
+/* Turn over and straighten, on the picture itself (12-12). */
+.examine-tools { position: absolute; right: 8px; bottom: 6px; display: flex; gap: 6px; }
+.examine-tools button { padding: 4px 10px; font-size: 13px; background: rgba(42, 32, 24, 0.72); color: #f3e6cf; border-color: rgba(243, 230, 207, 0.45); }
 .examine-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .examine-text p { line-height: 1.45; }
 .examine-tabs { display: flex; align-items: center; gap: 8px; }
@@ -223,3 +230,8 @@ details.controls summary { cursor: pointer; text-decoration: underline; }
   .panel-wrap .card.examine-card { grid-template-columns: 1fr; }
   .examine-stage { min-height: 40vh; }
 }
+/* Her memoir in the notebook (docs/14 P9). */
+.notebook-card .memoir summary { cursor: pointer; list-style: none; }
+.notebook-card .memoir summary h4 { display: inline; text-transform: none; }
+.notebook-card .memoir summary::before { content: "📖 "; }
+.notebook-card .memoir .entry { font-style: italic; opacity: 0.85; }

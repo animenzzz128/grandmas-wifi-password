@@ -9,6 +9,12 @@ describe("error messages players see", () => {
     expect(errorMessage(429, "Too many questions. Grandma needs a breather.")).toBe("Too many questions. Grandma needs a breather.");
   });
 
+  it("shows a coded server error in the player's own language, and falls back to the message for an unknown code", () => {
+    expect(errorMessage(429, "Too many questions. Grandma needs a breather.", "too_many")).toBe(t("server.too_many"));
+    expect(errorMessage(400, "Something new.", "not_a_code")).toBe("Something new.");
+    expect(errorMessage(500, "Something went wrong.", "too_many")).toBe(t("error.server"));
+  });
+
   it("turns crashes, proxy pages and missing messages into one plain sentence", () => {
     expect(errorMessage(502, "<html>Bad Gateway</html>")).toBe(t("error.server"));
     expect(errorMessage(500, "Something went wrong.")).toBe(t("error.server"));

@@ -8,7 +8,7 @@
  * so saved visits, the daily and the logs keep working as long as the parts exist.
  */
 import type { Difficulty, GrandmaWorld, GrandmaWorldData, Part, Recipe, Tier } from "./world.ts";
-import { GrandmaWorld as GrandmaWorldSchema, checkWorld, computePassword, containsAllSlots, hiddenYears, saysValue, slotParts } from "./world.ts";
+import { GrandmaWorld as GrandmaWorldSchema, checkWorld, computePassword, containsAllSlots, hiddenYears, saysValue, slotAnswers, worldLang } from "./world.ts";
 import { hashString } from "./text.ts";
 
 export const TIERS = ["easy", "medium", "hard"] as const;
@@ -18,7 +18,8 @@ export type TierName = (typeof TIERS)[number];
 export const partPoints = (p: Part): number => p.hops + (p.needs_room ? 1 : 0);
 
 /** The rules every note shows. Parts may add their own. */
-const BASE_RULES = ["no spaces", "first letter capital"];
+/** Rules every note prints, in her language: a Chinese note's word part is pinyin. */
+const BASE_RULES = { en: ["no spaces", "first letter capital"], "zh-CN": ["拼音，不加空格", "全部小写"] } as const;
 
 /** The id of a generated note. */
 export const noteId = (tier: string, word: string, number: string, suffix = "") => `${tier}:${word}+${number}${suffix}`;
@@ -37,10 +38,10 @@ type World = Omit<GrandmaWorldData, "recipes"> & { recipes?: Recipe[] };
 
 const asWorld = (w: World): GrandmaWorld => ({ ...w, recipes: w.recipes ?? [] }) as GrandmaWorld;
 
-/** The answer a part puts on the router ("Biscuit", "1961"). */
-function answerOf(world: World, part: Part): string {
+/** The ways a part's answer can be said: what it puts on the router ("Biscuit", "1961"), and a pinyin part's name in characters (小花). */
+function answerOf(world: World, part: Part): string[] {
   const probe: Recipe = { id: part.id, difficulty: "easy", note_text: part.line, slots: [part.slot], format: { join: "" }, password: "" };
-  return slotParts(asWorld(world), probe)[0]!;
+  return slotAnswers(asWorld(world), probe)[0]!;
 }
 
 /** Every text that comes with a part: its line, nudges, anchor phrase, and the memories its card and anchor tell. */
@@ -51,8 +52,8 @@ function partTexts(world: World, part: Part): string[] {
 }
 
 /** Facts that say a part's answer outright (its own fact, and any other memory that names it). */
-function answerFacts(world: World, part: Part, answer: string): string[] {
-  return world.facts.filter((f) => f.id === part.slot.fact_id || says(f.text, answer)).map((f) => f.id);
+function answerFacts(world: World, part: Part, answers: readonly string[]): string[] {
+  return world.facts.filter((f) => f.id === part.slot.fact_id || answers.some((a) => says(f.text, a))).map((f) => f.id);
 }
 
 /** Why two parts can't share a note (empty: they can). Kind and tier are checked elsewhere. */
@@ -62,8 +63,8 @@ export function conflicts(world: World, word: Part, number: Part): string[] {
   const a = answerOf(world, word);
   const b = answerOf(world, number);
   // Each part's texts must not say the other's answer: its card, nudge or anchor would hand it over.
-  for (const t of partTexts(world, number)) if (t && says(t, a)) why.push(`${number.id} says "${a}"`);
-  for (const t of partTexts(world, word)) if (t && says(t, b)) why.push(`${word.id} says "${b}"`);
+  for (const t of partTexts(world, number)) for (const x of a) if (t && says(t, x)) why.push(`${number.id} says "${x}"`);
+  for (const t of partTexts(world, word)) for (const x of b) if (t && says(t, x)) why.push(`${word.id} says "${x}"`);
   // A year the note hides must not be printed or spoken by the other part's line or nudges.
   const hidden = number.slot.requires_anchor ? world.anchors?.find((x) => x.id === number.slot.requires_anchor)?.resolves_to_year : undefined;
   if (hidden !== undefined) for (const t of [word.line, word.smudged ?? "", ...word.nudges]) if (says(t, String(hidden))) why.push(`${word.id} says the hidden ${hidden}`);
@@ -125,7 +126,7 @@ export function composeRecipe(world: World, difficulty: Difficulty, word: Part, 
     ...(suffix ? { literal_suffix: suffix } : {}),
     separate,
     nudges,
-    format: { join: "", rules_shown_on_note: [...new Set([...BASE_RULES, ...(word.rules ?? []), ...(number.rules ?? [])])] },
+    format: { join: "", rules_shown_on_note: [...new Set([...BASE_RULES[worldLang(world)], ...(word.rules ?? []), ...(number.rules ?? [])])] },
     password: "",
     par: tier?.par ?? null,
     note_facts: parts.map((p) => p.note_facts ?? [p.slot.fact_id]),

@@ -100,13 +100,16 @@ export class RunStore {
    * median questions of the solved ones. Counts visits, not people (there are no accounts), so
    * practice replays count too.
    */
-  dailyStats(daily: number): { finished: number; solved: number; medianQuestions?: number } {
-    const rows = this.db
-      .prepare(
-        `SELECT status, json_extract(state, '$.questionCount') AS q FROM runs
-         WHERE json_extract(state, '$.daily') = ? AND status != 'playing' AND json_extract(state, '$.questionCount') >= 1`,
-      )
-      .all(daily) as { status: string; q: number }[];
+  /** How today's daily went for everyone; each language has its own daily, so `worlds` says whose to count. */
+  dailyStats(daily: number, worlds?: readonly string[]): { finished: number; solved: number; medianQuestions?: number } {
+    const rows = (
+      this.db
+        .prepare(
+          `SELECT world_id AS w, status, json_extract(state, '$.questionCount') AS q FROM runs
+           WHERE json_extract(state, '$.daily') = ? AND status != 'playing' AND json_extract(state, '$.questionCount') >= 1`,
+        )
+        .all(daily) as { w: string; status: string; q: number }[]
+    ).filter((r) => !worlds || worlds.includes(r.w));
     const solvedQs = rows.filter((r) => r.status === "solved").map((r) => r.q).sort((a, b) => a - b);
     const median = solvedQs.length ? solvedQs[Math.floor((solvedQs.length - 1) / 2)] : undefined;
     return { finished: rows.length, solved: solvedQs.length, ...(median !== undefined ? { medianQuestions: median } : {}) };

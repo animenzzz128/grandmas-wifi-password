@@ -47,7 +47,13 @@ const BUBBLE_W = 320;
  * the side nearer where it was (review 2, F5).
  */
 function awayFromGrandma(style: React.CSSProperties, width: number, vw: number, vh: number, onHer: boolean): React.CSSProperties {
-  if (!onHer || vw < 700) return style;
+  if (!onHer) return style;
+  // An upright phone (12-13): she fills the upper half, so the card sits just above the chat, under her face; the
+  // ring still marks what it points at.
+  if (vw < 700) {
+    const bottomTop = document.querySelector(".hud .bottom")?.getBoundingClientRect().top ?? vh;
+    return { width, left: (vw - width) / 2, bottom: vh - bottomTop + 10 };
+  }
   const left = typeof style.left === "number" ? style.left : (vw - width) / 2;
   const top = typeof style.top === "number" ? style.top : typeof style.bottom === "number" ? vh - style.bottom - 170 : vh * 0.3;
   const overlapsX = left < vw * 0.66 && left + width > vw * 0.34;
